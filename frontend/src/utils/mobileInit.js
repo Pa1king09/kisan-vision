@@ -3,15 +3,16 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 
-// Default Cloudflare Tunnel URL (accessible from anywhere: 4G, 5G, Wi-Fi without firewall issues)
-export const DEFAULT_TUNNEL_API = 'https://funny-impose-integrity-quit.trycloudflare.com/api';
+// Default Cloudflare Tunnel URL (accessible from anywhere: 4G, 5G, Wi-Fi without same-Wi-Fi limits)
+export const DEFAULT_TUNNEL_API = 'https://knowledge-validation-cakes-education.trycloudflare.com/api';
 
 // Default LAN IP for development / local testing on same Wi-Fi
-export const DEFAULT_LAN_API = 'http://10.223.59.130:5005/api';
+export const DEFAULT_LAN_API = 'http://10.168.242.130:5005/api';
 
 // List of candidate endpoints for automatic failover and resilience
 export const CANDIDATE_APIS = [
-  'https://funny-impose-integrity-quit.trycloudflare.com/api',
+  'https://knowledge-validation-cakes-education.trycloudflare.com/api',
+  'http://10.168.242.130:5005/api',
   'http://10.223.59.130:5005/api',
   'http://192.168.29.252:5005/api',
   'http://10.0.2.2:5005/api',
@@ -29,7 +30,11 @@ export const getActiveApiUrl = () => {
     const saved = localStorage.getItem('kisan_backend_url');
     if (saved && saved.trim()) {
       // If running as native Android app, clear any stale dead tunnel or localhost
-      if (saved.includes('serve-eventually-participated-que.trycloudflare.com') || saved.includes('agroxai.onrender.com')) {
+      if (
+        saved.includes('serve-eventually-participated-que.trycloudflare.com') ||
+        saved.includes('funny-impose-integrity-quit.trycloudflare.com') ||
+        saved.includes('agroxai.onrender.com')
+      ) {
         localStorage.removeItem('kisan_backend_url');
       } else {
         const clean = saved.trim().replace(/\/+$/, '');
@@ -66,25 +71,47 @@ export const setActiveApiUrl = (url) => {
   }
 };
 
+const GITHUB_REMOTE_CONFIG =
+  'https://raw.githubusercontent.com/Pa1king09/kisan-vision/main/backend/config/app-version.json';
+
 /**
  * Fast background check to select the quickest responding candidate endpoint
+ * Also fetches remote `apiBaseUrl` from GitHub so mobile devices auto-connect without local PC access.
  */
 export const autoDetectWorkingServer = async () => {
   if (!Capacitor.isNativePlatform()) return;
-  for (const url of CANDIDATE_APIS) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2000);
-      const res = await fetch(`${url}/app-version`, { signal: controller.signal });
-      clearTimeout(timeoutId);
-      if (res.ok) {
-        currentWorkingApi = url;
-        console.log('[KisanVision] Connected to active server:', url);
-        return url;
+  try {
+    const ghRes = await fetch(GITHUB_REMOTE_CONFIG);
+    if (ghRes.ok) {
+      const cfg = await ghRes.json();
+      if (cfg?.apiBaseUrl && typeof cfg.apiBaseUrl === 'string' && !CANDIDATE_APIS.includes(cfg.apiBaseUrl)) {
+        CANDIDATE_APIS.unshift(cfg.apiBaseUrl);
       }
-    } catch (e) {
-      // Continue checking next candidate
     }
+  } catch {}
+  try {
+    const winner = await Promise.any(
+      CANDIDATE_APIS.map(async (url) => {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2500);
+        try {
+          const res = await fetch(`${url}/app-version`, { signal: controller.signal });
+          clearTimeout(timeoutId);
+          if (!res.ok) throw new Error('Not OK');
+          return url;
+        } catch (err) {
+          clearTimeout(timeoutId);
+          throw err;
+        }
+      })
+    );
+    if (winner) {
+      currentWorkingApi = winner;
+      console.log('[KisanVision] Connected to active server:', winner);
+      return winner;
+    }
+  } catch {
+    // Keep existing fallback URL
   }
 };
 
@@ -110,13 +137,19 @@ export const initMobileApp = () => {
     } catch (e) {}
 
     if (config.url) {
-      // Intercept and replace dead/stale render URLs
-      if (config.url.includes('agroxai.onrender.com') || config.url.includes('serve-eventually-participated-que.trycloudflare.com')) {
+      // Intercept and replace dead/stale URLs
+      if (
+        config.url.includes('agroxai.onrender.com') ||
+        config.url.includes('serve-eventually-participated-que.trycloudflare.com') ||
+        config.url.includes('funny-impose-integrity-quit.trycloudflare.com')
+      ) {
         config.url = config.url
           .replace(/https?:\/\/agroxai\.onrender\.com\/api/, activeBase)
           .replace(/https?:\/\/agroxai\.onrender\.com/, baseUrlWithoutApi)
           .replace(/https?:\/\/serve-eventually-participated-que\.trycloudflare\.com\/api/, activeBase)
-          .replace(/https?:\/\/serve-eventually-participated-que\.trycloudflare\.com/, baseUrlWithoutApi);
+          .replace(/https?:\/\/serve-eventually-participated-que\.trycloudflare\.com/, baseUrlWithoutApi)
+          .replace(/https?:\/\/funny-impose-integrity-quit\.trycloudflare\.com\/api/, activeBase)
+          .replace(/https?:\/\/funny-impose-integrity-quit\.trycloudflare\.com/, baseUrlWithoutApi);
       }
       
       // On mobile native APK, localhost/127.0.0.1 will fail, route to activeBase

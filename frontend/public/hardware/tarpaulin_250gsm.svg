@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07111e"/>
+      <stop offset="100%" stop-color="#0f1b2e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="40%" stop-color="#e2e8f0"/>
+      <stop offset="70%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="copper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="50%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#9a3412"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="50%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#854d0e"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="340" fill="url(#bg)"/>
+  <rect width="640" height="340" fill="url(#glow)"/>
+  <g opacity="0.12" stroke="#94a3b8" stroke-width="0.7">
+    <path d="M0 70 H640 M0 140 H640 M0 210 H640 M0 280 H640"/>
+    <path d="M128 0 V340 M256 0 V340 M384 0 V340 M512 0 V340"/>
+  </g>
+  
+        <polygon points="150,180 430,180 495,95 215,95" fill="#0284c7" stroke="#bae6fd" stroke-width="3"/>
+        <polygon points="150,180 430,180 430,210 150,210" fill="#0369a1" stroke="#7dd3fc" stroke-width="2"/>
+        <g fill="#eab308">
+          <circle cx="172" cy="170" r="5"/><circle cx="290" cy="170" r="5"/><circle cx="410" cy="170" r="5"/>
+          <circle cx="230" cy="105" r="5"/><circle cx="472" cy="105" r="5"/>
+        </g>
+        <text x="320" y="145" text-anchor="middle" font-family="Arial" font-size="15" font-weight="800" fill="#f8fafc">250 GSM WATERPROOF</text>
+        
+  <rect x="20" y="286" width="600" height="36" rx="10" fill="#040812" fill-opacity="0.78" stroke="#0ea5e9" stroke-opacity="0.35"/>
+  <text x="36" y="309" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">UV Silpaulin Grain Tarpaulin</text>
+  <text x="604" y="309" text-anchor="end" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#0ea5e9">Supreme Silpaulin • Tuflex • SRF</text>
+</svg>

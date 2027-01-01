@@ -8,6 +8,7 @@ import 'leaflet/dist/leaflet.css';
 import axios from 'axios';
 import LocationSearch from './LocationSearch';
 import { useLanguage } from '../context/LanguageContext';
+import { getAccuratePosition } from '../utils/gpsService';
 
 const SOIL_TYPES = ['Clay', 'Sandy', 'Loamy', 'Black', 'Red', 'Alluvial'];
 const SEASONS = ['Kharif', 'Rabi', 'Zaid'];
@@ -149,20 +150,21 @@ export const AddFieldModal = ({ open, onClose, onSave }) => {
     }
   };
 
-  const handleGpsLocate = () => {
-    if (!navigator.geolocation) {
-      toast.error('GPS is not supported by your browser');
-      return;
-    }
+  const handleGpsLocate = async () => {
     toast('Detecting GPS location...', { icon: '🧭' });
-    navigator.geolocation.getCurrentPosition(
-      pos => {
-        const p = [pos.coords.latitude, pos.coords.longitude];
-        setMapCenter(p);
-        handleMapClick(p[0], p[1]);
-      },
-      () => toast.error('Could not get GPS position')
-    );
+    try {
+      const pos = await getAccuratePosition();
+      const p = [pos.lat, pos.lon];
+      setMapCenter(p);
+      handleMapClick(p[0], p[1]);
+      if (pos.isApproximate) {
+        toast(`Approximate location (±${(pos.accuracyMeters / 1000).toFixed(1)} km) — tap your exact field on the map.`, { icon: '📍' });
+      } else {
+        toast.success(`GPS locked (±${pos.accuracyMeters} m)`);
+      }
+    } catch (err) {
+      toast.error(err.message || 'Could not get GPS position');
+    }
   };
 
   const handleSave = () => {
@@ -195,7 +197,7 @@ export const AddFieldModal = ({ open, onClose, onSave }) => {
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-lg font-black text-brand-text-primary uppercase tracking-tight">{t('addNewField').replace('+ ', '')}</h3>
-                <p className="text-xs text-brand-text-secondary mt-0.5">Define your farm field & mark its boundary border on satellite land.</p>
+                <p className="text-xs text-brand-text-secondary mt-0.5">Define your farm field & mark its boundary border on the interactive map.</p>
               </div>
               <button onClick={onClose} className="p-1.5 text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-surface-inset rounded-lg transition-colors"><X size={18} /></button>
             </div>
@@ -266,7 +268,7 @@ export const AddFieldModal = ({ open, onClose, onSave }) => {
                         onClick={() => setMapLayer(mapLayer === 'hybrid' ? 'streets' : 'hybrid')}
                         className="px-2 py-0.5 rounded bg-gray-800 text-[10px] text-gray-300 border border-gray-700 hover:text-white flex items-center gap-1"
                       >
-                        <Layers size={10} /> {mapLayer === 'hybrid' ? '🛰️ Satellite' : '🗺️ Streets'}
+                        <Layers size={10} /> {mapLayer === 'hybrid' ? '🗺️ Aerial View' : '🗺️ Streets'}
                       </button>
                       <button
                         type="button"

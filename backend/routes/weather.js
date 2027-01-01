@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const axios = require('axios');
 const { success, error: errorRes } = require('../utils/response');
+const agroServices = require('../utils/agroServices');
 
 // ... constants and functions remain same ...
 const CLIMATE_CROP_MAP = {
@@ -36,7 +37,7 @@ function getCurrentSeason() {
     return 'Winter';
 }
 
-// ROUTE 1: Get weather
+// ROUTE 1: Get weather (uses upgraded 14-day Open-Meteo + dual-provider reverse geocode)
 router.get('/weather', async (req, res) => {
     const { lat, lon } = req.query;
     if (!lat || !lon) {
@@ -44,48 +45,8 @@ router.get('/weather', async (req, res) => {
     }
 
     try {
-        const weatherRes = await axios.get(
-            `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-            `&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code` +
-            `&daily=precipitation_sum&timezone=auto&forecast_days=1`,
-            { timeout: 10000 }
-        );
-        const d = weatherRes.data;
-        const temperature = d.current.temperature_2m;
-        const apparent_temperature = d.current.apparent_temperature;
-        const humidity = d.current.relative_humidity_2m;
-
-        const rainfall = Math.round((d.daily?.precipitation_sum?.[0] ?? d.current.precipitation ?? 0) * 10) / 10;
-        const weather_description = WMO_CODES[d.current.weather_code] || 'clear sky';
-
-        let city = 'Your Location';
-        let country = 'IN';
-        try {
-            const revGeo = await axios.get(
-                `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&zoom=10&addressdetails=1`,
-                { headers: { 'User-Agent': 'AGRO.XAI/1.0 (crop recommendation app)' }, timeout: 6000 }
-            );
-            const addr = revGeo.data?.address || {};
-            city = addr.city || addr.town || addr.municipality || addr.city_district || addr.suburb || addr.village || addr.hamlet || addr.county || addr.state_district || addr.state || 'Your Location';
-            country = (addr.country_code || 'in').toUpperCase();
-        } catch (geoErr) {
-            console.warn('[Geocode] Reverse geocoding failed:', geoErr.message);
-        }
-
-        const climateZone = determineClimateZone(temperature, rainfall);
-        const season = getCurrentSeason();
-
-        return success(res, {
-            temperature: Math.round(temperature * 10) / 10,
-            apparent_temperature: apparent_temperature != null ? Math.round(apparent_temperature * 10) / 10 : null,
-            humidity,
-            rainfall,
-            climate_zone: climateZone,
-            season,
-            suitable_crops: CLIMATE_CROP_MAP[climateZone] || [],
-            location: { city, country },
-            weather_description
-        });
+        const result = await agroServices.getWeather(lat, lon);
+        return success(res, result);
     } catch (err) {
         console.error('[Weather] API error:', err.message);
         const season = getCurrentSeason();
@@ -101,6 +62,39 @@ router.get('/weather', async (req, res) => {
             weather_description: 'unavailable',
             is_fallback: true
         });
+    }
+});
+
+// ROUTE 1B: Safe server-side location autocomplete proxy (avoids browser User-Agent restrictions)
+router.get('/geocode-search', async (req, res) => {
+    const q = (req.query.q || '').trim();
+    if (q.length < 2) return res.json([]);
+    try {
+        const response = await axios.get(
+            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&addressdetails=1&limit=6&countrycodes=in`,
+            { headers: { 'User-Agent': 'AGRO.XAI/1.0 (crop recommendation app)' }, timeout: 6000 }
+        );
+        return res.json(response.data || []);
+    } catch (err) {
+        try {
+            const photon = await axios.get(
+                `https://photon.komoot.io/api/?q=${encodeURIComponent(q + ' India')}&limit=6`,
+                { timeout: 5000 }
+            );
+            const mapped = (photon.data?.features || []).map(f => ({
+                display_name: [f.properties?.name, f.properties?.county || f.properties?.city, f.properties?.state, 'India'].filter(Boolean).join(', '),
+                lat: f.geometry?.coordinates?.[1],
+                lon: f.geometry?.coordinates?.[0],
+                address: {
+                    city: f.properties?.city || f.properties?.name || '',
+                    county: f.properties?.county || '',
+                    state: f.properties?.state || ''
+                }
+            }));
+            return res.json(mapped);
+        } catch {
+            return res.json([]);
+        }
     }
 });
 
@@ -542,15 +536,11 @@ router.get('/weather/alerts', async (req, res) => {
             };
         });
 
-        // 5. Reverse geocoding for city
+        // 5. Reverse geocoding for city (dual provider)
         let locationName = 'Your Farm Location';
         try {
-            const revGeo = await axios.get(
-                `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&zoom=10&addressdetails=1`,
-                { headers: { 'User-Agent': 'AGRO.XAI/1.0' }, timeout: 4000 }
-            );
-            const addr = revGeo.data?.address || {};
-            locationName = addr.city || addr.town || addr.village || addr.state_district || addr.state || 'Your Farm Location';
+            const geoPlace = await agroServices.reverseGeocodePlace(lat, lon);
+            locationName = geoPlace.city || 'Your Farm Location';
         } catch {}
 
         res.json({

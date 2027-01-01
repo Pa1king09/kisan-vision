@@ -31,7 +31,7 @@ const T = ({ children, as: Tag = 'span', className, style, ...rest }) => {
     return () => { cancelled = true; };
   }, [children, language]);
 
-  return <Tag className={className} style={style} {...rest}>{translated}</Tag>;
+  return <Tag data-kv-t="true" className={className} style={style} {...rest}>{translated}</Tag>;
 };
 
 // ─── TD: dynamic value prop ─────────────────────────────────────────────────
@@ -55,7 +55,7 @@ export const TD = ({ value, as: Tag = 'span', className, style, prefix = '', suf
     return () => { cancelled = true; };
   }, [value, language]);
 
-  return <Tag className={className} style={style} {...rest}>{prefix}{translated}{suffix}</Tag>;
+  return <Tag data-kv-t="true" className={className} style={style} {...rest}>{prefix}{translated}{suffix}</Tag>;
 };
 
 

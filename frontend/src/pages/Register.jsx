@@ -144,7 +144,7 @@ const Register = () => {
                                 </span>
                             </h2>
                             <p className="text-brand-text-secondary font-medium leading-relaxed text-sm">
-                                <T>Precision agriculture powered by explainable intelligence. Access telemetry modeling, satellite diagnostics, and ML-engineered crop analytics inside an elite dashboard cockpit.</T>
+                                <T>Precision agriculture powered by explainable intelligence. Access TreeSHAP crop matching, Grad-CAM leaf disease diagnostics, and rural FinTech tools inside an elite dashboard cockpit.</T>
                             </p>
                         </motion.div>
 

@@ -15,13 +15,17 @@ import FarmCalendar from './pages/FarmCalendar';
 import LoanEligibility from './pages/LoanEligibility';
 import MarketForecast from './pages/MarketForecast';
 import Forum from './pages/Forum';
-import SatelliteFieldMapping from './pages/SatelliteFieldMapping';
 import Marketplace from './pages/Marketplace';
 import WeatherAlerts from './pages/WeatherAlerts';
 import EquipmentRental from './pages/EquipmentRental';
 import OrganicRecipes from './pages/OrganicRecipes';
 import PmfbyClaim from './pages/PmfbyClaim';
 import LandLease from './pages/LandLease';
+import PashuCare from './pages/PashuCare';
+import FreshMandi from './pages/FreshMandi';
+import HerbConnect from './pages/HerbConnect';
+import HardwareHub from './pages/HardwareHub';
+import SatelliteFieldMapping from './pages/SatelliteFieldMapping';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import LanguageSelect from './pages/LanguageSelect';
@@ -37,6 +41,8 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AgroChatbot from './components/AgroChatbot';
 import ErrorBoundary from './components/ErrorBoundary';
 import AppUpdateModal from './components/AppUpdateModal';
+import GlobalPageTranslator from './components/GlobalPageTranslator';
+import WelcomeSplash from './components/WelcomeSplash';
 
 
 const AppContent = () => {
@@ -46,6 +52,8 @@ const AppContent = () => {
 
   return (
     <ErrorBoundary>
+      <WelcomeSplash />
+      <GlobalPageTranslator />
       <div className="flex flex-col min-h-screen bg-brand-bg">
         <ScrollProgress />
         <BackToTop />
@@ -213,6 +221,30 @@ const AppContent = () => {
             <Route path="/land-lease" element={
               <ProtectedRoute>
                 <LandLease />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/pashu-care" element={
+              <ProtectedRoute>
+                <PashuCare />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/fresh-mandi" element={
+              <ProtectedRoute>
+                <FreshMandi />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/medicinal-plants" element={
+              <ProtectedRoute>
+                <HerbConnect />
+              </ProtectedRoute>
+            } />
+
+            <Route path="/hardware-hub" element={
+              <ProtectedRoute>
+                <HardwareHub />
               </ProtectedRoute>
             } />
 

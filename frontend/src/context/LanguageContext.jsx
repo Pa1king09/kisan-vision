@@ -52,7 +52,7 @@ export const TRANSLATIONS = {
     navCalendar: 'Farm Calendar',
     navSchemes: 'Schemes & Loans',
     navForecast: 'Market Forecast',
-    navSatellite: 'Satellite NDVI',
+    navSatellite: 'Farm Plots',
     navForum: 'Community Forum',
     navMyFarm: 'My Farm',
     navHistory: 'History',

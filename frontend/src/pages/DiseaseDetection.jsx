@@ -246,13 +246,16 @@ export default function DiseaseDetection() {
     setResult(null);
   };
 
-  // Submit Photo to Deep Learning PyTorch Model
-  const handlePhotoSubmit = async (e) => {
-    e?.preventDefault();
+  // Submit Photo to Deep Learning PyTorch Model (supports instant crop override re-run)
+  const handlePhotoSubmit = async (e, overrideCrop) => {
+    e?.preventDefault?.();
     if (!selectedImage && !selectedSampleId) {
       toast.error('Please upload or select a leaf photo first');
       return;
     }
+
+    const activeCrop = overrideCrop !== undefined ? overrideCrop : crop;
+    if (overrideCrop !== undefined) setCrop(overrideCrop);
 
     setLoading(true);
     setIsScanning(true);
@@ -263,7 +266,8 @@ export default function DiseaseDetection() {
       const res = await axios.post(`${getApi()}/disease-detect-image`, {
         image: selectedImage,
         sample_id: selectedSampleId,
-        crop: crop
+        crop: activeCrop,
+        symptoms: symptoms
       });
 
       if (res.data?.success && res.data?.data) {
@@ -403,7 +407,7 @@ export default function DiseaseDetection() {
               {/* Optional Crop Filter & Sample Leaf Selector */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-gray-300 mb-1.5">🌾 Crop Name (Optional Context)</label>
+                  <label className="block text-xs font-medium text-emerald-300 mb-1.5">🌾 Select Crop Name (Recommended for Exact Disease Match)</label>
                   <div className="relative">
                     <select
                       value={crop}
@@ -556,6 +560,21 @@ export default function DiseaseDetection() {
                     </div>
                   </div>
                 )}
+              </div>
+
+              {/* Optional Quick Symptom/Voice Note to Boost Photo Accuracy */}
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={symptoms}
+                  onChange={e => setSymptoms(e.target.value)}
+                  placeholder="Optional: Add what you see (e.g., yellow curling, brown rings, white powder)..."
+                  className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2.5 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-emerald-500"
+                />
+                <VoiceInput
+                  size="sm"
+                  onTranscript={(spoken) => setSymptoms(prev => prev ? `${prev} ${spoken}` : spoken)}
+                />
               </div>
 
               {/* Action Button */}
@@ -746,6 +765,27 @@ export default function DiseaseDetection() {
                         </span>
                       )}
                     </div>
+
+                    {/* 1-Click Crop Correction Bar when photo was uploaded */}
+                    {selectedImage && (
+                      <div className="pt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="text-gray-400 mr-1">Wrong crop? Re-diagnose as:</span>
+                        {['Tomato', 'Chilli', 'Potato', 'Cotton', 'Rice', 'Wheat', 'Maize', 'Groundnut', 'Mango'].map((cName) => (
+                          <button
+                            key={cName}
+                            type="button"
+                            onClick={() => handlePhotoSubmit(null, cName)}
+                            className={`px-2.5 py-0.5 rounded-lg border font-bold transition-all ${
+                              (result.crop || '').toLowerCase().includes(cName.toLowerCase())
+                                ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
+                                : 'bg-gray-900/70 border-gray-700 text-gray-300 hover:border-emerald-500/40 hover:text-emerald-300'
+                            }`}
+                          >
+                            {cName}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Audio Listen Aloud */}

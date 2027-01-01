@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { 
-  Scan, Activity, Satellite, Cpu, ArrowUpRight, Zap, ShieldCheck, 
-  Droplets, Wind, Compass, Sparkles, Eye, Layers, Gauge
+  Scan, Activity, Cpu, ArrowUpRight, Zap, ShieldCheck, 
+  Droplets, Wind, Compass, Sparkles, Eye, Layers, Gauge, BarChart3
 } from 'lucide-react';
 import T from '../T';
 
@@ -58,7 +58,7 @@ const BentoGridShowcase = () => {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="mt-4 text-base md:text-lg text-brand-text-secondary leading-relaxed font-sans"
           >
-            <T>Seamlessly fusioning IoT field sensors, autonomous aerial robotics, sub-meter satellite spectral imaging, and Explainable AI diagnostics.</T>
+            <T>Seamlessly unifying IoT soil sensors, drone equipment sharing, computer-vision leaf pathology, and Explainable AI diagnostics.</T>
           </motion.p>
         </div>
 
@@ -158,7 +158,7 @@ const BentoGridShowcase = () => {
                   </p>
                 </div>
                 <Link 
-                  to="/field-mapping"
+                  to="/equipment"
                   className="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40"
                 >
                   <T>Deploy Fleet</T>
@@ -266,7 +266,7 @@ const BentoGridShowcase = () => {
           </motion.div>
 
           {/* =========================================================================
-              CARD 3: NDVI Satellite Spectral Map (5 Columns)
+              CARD 3: Explainable AI (TreeSHAP) & Market Profit (5 Columns)
              ========================================================================= */}
           <motion.div 
             initial={{ opacity: 0, y: 30 }}
@@ -278,42 +278,42 @@ const BentoGridShowcase = () => {
             {/* Photographic Background */}
             <div className="absolute inset-0 z-0 overflow-hidden">
               <img 
-                src="/images/satellite_ndvi_heatmap.jpg" 
-                alt="NDVI Satellite Spectral Heatmap"
+                src="/images/agri_recommendations_ui.png" 
+                alt="Explainable Crop AI & Market Profit"
                 className="w-full h-full object-cover object-center transform transition-transform duration-1000 ease-out group-hover:scale-108 filter brightness-[0.88] dark:brightness-[0.75] contrast-[1.1]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-black/30" />
             </div>
 
-            {/* Top Bar with Satellite Orbit Status */}
+            {/* Top Bar with XAI Engine Status */}
             <div className="relative z-10 p-6 sm:p-8 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/20 backdrop-blur-md border border-cyan-500/40 text-cyan-300 font-mono text-[11px] font-semibold">
-                <Satellite className="w-3.5 h-3.5 animate-spin-slow text-cyan-400" />
-                <span>SENTINEL-2 L2A · MULTISPECTRAL</span>
+                <BarChart3 className="w-3.5 h-3.5 text-cyan-400" />
+                <span>SMART AGRONOMY ENGINE</span>
               </div>
               <span className="text-[10px] font-mono text-cyan-200/80 bg-black/50 px-2.5 py-1 rounded-lg border border-white/10">
-                10m/px GSD
+                51 CROPS
               </span>
             </div>
 
-            {/* Bottom Content with NDVI Spectral Color Bar */}
+            {/* Bottom Content with Crop Suitability Breakdown Bar */}
             <div className="relative z-10 p-6 sm:p-8 space-y-4">
               <div className="p-4 rounded-2xl bg-black/60 backdrop-blur-md border border-white/10 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-mono font-semibold text-gray-300 flex items-center gap-1.5">
                     <Activity className="w-3.5 h-3.5 text-emerald-400" />
-                    Mean NDVI Canopy Index
+                    Crop Suitability Factors
                   </span>
-                  <span className="text-emerald-400 font-mono font-bold text-sm">0.82 (Vigorous)</span>
+                  <span className="text-emerald-400 font-mono font-bold text-sm">51 Crops Ranked</span>
                 </div>
 
-                {/* Color Spectrum Gradient Bar */}
+                {/* Attribution Spectrum Bar */}
                 <div className="space-y-1">
-                  <div className="h-2 rounded-full w-full bg-gradient-to-r from-red-600 via-amber-400 via-emerald-400 to-green-600 shadow-inner" />
+                  <div className="h-2 rounded-full w-full bg-gradient-to-r from-rose-500 via-amber-400 via-emerald-400 to-cyan-500 shadow-inner" />
                   <div className="flex justify-between text-[9px] font-mono text-gray-400">
-                    <span>Stress (0.1)</span>
-                    <span>Moderate (0.5)</span>
-                    <span className="text-emerald-300 font-bold">Dense Biomass (0.9)</span>
+                    <span>pH Limit (-0.12)</span>
+                    <span>Rainfall (+0.28)</span>
+                    <span className="text-emerald-300 font-bold">Soil NPK (+0.41)</span>
                   </div>
                 </div>
               </div>
@@ -321,16 +321,16 @@ const BentoGridShowcase = () => {
               <div className="flex items-center justify-between pt-1">
                 <div>
                   <h3 className="text-2xl font-display font-black text-white tracking-tight">
-                    <T>Satellite Canopy Intelligence</T>
+                    <T>Explainable Crop & Profit AI</T>
                   </h3>
                   <p className="text-xs text-gray-300 mt-1 font-sans">
-                    <T>Sub-surface moisture and chlorophyll indices computed from space.</T>
+                    <T>Clear agronomic reasons, Mandi price trends, and PMFBY/KCC FinTech.</T>
                   </p>
                 </div>
                 <Link 
-                  to="/field-mapping"
+                  to="/market-forecast"
                   className="p-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all duration-300 hover:scale-105"
-                  title="View Satellite Map"
+                  title="Explore Market & Profit Forecast"
                 >
                   <ArrowUpRight className="w-5 h-5" />
                 </Link>

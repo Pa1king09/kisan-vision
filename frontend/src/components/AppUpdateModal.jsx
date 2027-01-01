@@ -2,9 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Download, ArrowUpCircle, CheckCircle2, AlertCircle, X, Loader2 } from 'lucide-react';
 import axios from 'axios';
-import { getActiveApiUrl } from '../utils/mobileInit';
-import { CURRENT_APP_VERSION, compareVersions } from '../config/appVersion';
+import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
+import { getActiveApiUrl, CANDIDATE_APIS } from '../utils/mobileInit';
+import { CURRENT_APP_VERSION, CURRENT_VERSION_CODE, compareVersions } from '../config/appVersion';
 import toast from 'react-hot-toast';
+
+const GITHUB_MANIFEST_FALLBACK =
+  'https://raw.githubusercontent.com/Pa1king09/kisan-vision/main/backend/config/app-version.json';
+const GITHUB_APK_FALLBACK =
+  'https://github.com/Pa1king09/kisan-vision/releases/latest/download/KisanVision-Release.apk';
 
 export default function AppUpdateModal() {
   const [updateData, setUpdateData] = useState(null);
@@ -13,38 +20,82 @@ export default function AppUpdateModal() {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    checkForUpdate();
+    checkForUpdate(false);
 
     const handleManualCheck = (e) => {
       const force = e?.detail?.forceShow;
-      checkForUpdate(force);
+      checkForUpdate(Boolean(force));
     };
 
     window.addEventListener('kisan_check_app_update', handleManualCheck);
-    return () => window.removeEventListener('kisan_check_app_update', handleManualCheck);
+
+    let stateListener;
+    if (Capacitor.isNativePlatform()) {
+      CapApp.addListener('appStateChange', ({ isActive }) => {
+        if (isActive) checkForUpdate(false);
+      }).then((handle) => { stateListener = handle; }).catch(() => {});
+    }
+
+    return () => {
+      window.removeEventListener('kisan_check_app_update', handleManualCheck);
+      if (stateListener?.remove) stateListener.remove();
+    };
   }, []);
 
   const checkForUpdate = async (forceShow = false) => {
+    const isMobileApp = Capacitor.isNativePlatform();
+    // Auto update popup shows directly inside the mobile app only (unless user manually taps Check Update)
+    if (!isMobileApp && !forceShow) return;
+
+    const endpoints = Array.from(new Set([getActiveApiUrl(), ...CANDIDATE_APIS]));
+    let resolvedPayload = null;
+
+    // 1. Check active server + public tunnel endpoints in parallel (works over 4G/5G or any Wi-Fi)
     try {
-      const activeBase = getActiveApiUrl();
-      const res = await axios.get(`${activeBase}/app-version`, { timeout: 6000 });
-      if (res.data?.success && res.data?.latestVersion) {
-        const hasNewer = compareVersions(res.data.latestVersion, CURRENT_APP_VERSION) > 0;
-        if (hasNewer) {
-          setUpdateData(res.data);
-          setIsOpen(true);
-          return;
-        } else if (forceShow) {
-          toast.success(`App is already up to date (v${CURRENT_APP_VERSION})!`, { icon: '✨' });
-          return;
+      resolvedPayload = await Promise.any(
+        endpoints.map(async (base) => {
+          const res = await axios.get(`${base.replace(/\/+$/, '')}/app-version`, { timeout: 5000 });
+          if (res.data?.latestVersion) {
+            return { ...res.data, _sourceBase: base.replace(/\/api\/?$/, '') };
+          }
+          throw new Error('Invalid manifest');
+        })
+      );
+    } catch {
+      // 2. Fallback to public GitHub raw manifest when local server/tunnel is offline
+      try {
+        const gh = await axios.get(GITHUB_MANIFEST_FALLBACK, { timeout: 5000 });
+        if (gh.data?.latestVersion) {
+          resolvedPayload = {
+            ...gh.data,
+            downloadUrl: gh.data.downloadUrl?.startsWith('http') ? gh.data.downloadUrl : GITHUB_APK_FALLBACK,
+            directDownloadUrl: GITHUB_APK_FALLBACK
+          };
         }
+      } catch {}
+    }
+
+    if (resolvedPayload?.latestVersion) {
+      const hasNewerSemver = compareVersions(resolvedPayload.latestVersion, CURRENT_APP_VERSION) > 0;
+      const hasNewerCode = Number(resolvedPayload.latestVersionCode || 0) > CURRENT_VERSION_CODE;
+      if (hasNewerSemver || hasNewerCode) {
+        if (resolvedPayload._sourceBase && resolvedPayload.downloadUrl?.startsWith('/')) {
+          resolvedPayload.downloadUrl = `${resolvedPayload._sourceBase}${resolvedPayload.downloadUrl}`;
+        }
+        if (resolvedPayload._sourceBase && resolvedPayload.directDownloadUrl?.startsWith('/')) {
+          resolvedPayload.directDownloadUrl = `${resolvedPayload._sourceBase}${resolvedPayload.directDownloadUrl}`;
+        }
+        setUpdateData(resolvedPayload);
+        setIsOpen(true);
+        return;
+      } else if (forceShow) {
+        toast.success(`App is already up to date (v${CURRENT_APP_VERSION})!`, { icon: '✨' });
+        return;
       }
-    } catch (err) {
-      console.log('App update check skipped:', err.message);
     }
 
     if (forceShow) {
-      toast.success(`App is already up to date (v${CURRENT_APP_VERSION})!`, { icon: '✨' });
+      toast.error('Could not reach update server. Check internet connection.');
     }
   };
 

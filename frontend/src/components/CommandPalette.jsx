@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Search, X, Sprout, CloudRain, Tractor, Leaf, ShoppingBag, 
-  Satellite, Bug, Calendar, Building2, TrendingUp, Users, 
+  Bug, Calendar, Building2, TrendingUp, Users, 
   Wheat, History, Cpu, ArrowRight, CornerDownLeft, Sparkles, ShieldAlert,
-  Layers
+  Layers, HeartPulse, Store, FlaskConical, Wrench
 } from 'lucide-react';
 import T from './T';
 import { useLanguage } from '../context/LanguageContext';
@@ -30,6 +30,15 @@ const TOOLS = [
     keywords: ['disease', 'leaf', 'photo', 'doctor', 'pest', 'fungus', 'treatment']
   },
   {
+    name: 'Pashu Care (Livestock & Dairy AI)',
+    path: '/pashu-care',
+    category: 'Crop Health & Advisory',
+    icon: HeartPulse,
+    color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+    description: 'Animal health triage, milk yield booster, breed AI & supplement orders',
+    keywords: ['cow', 'buffalo', 'goat', 'sheep', 'ox', 'hen', 'poultry', 'milk', 'pashu', 'livestock', 'breed', 'vet', 'medicine']
+  },
+  {
     name: 'Farm Calendar (16-Week Cycle)',
     path: '/farm-calendar',
     category: 'Crop Health & Advisory',
@@ -48,31 +57,40 @@ const TOOLS = [
     keywords: ['organic', 'zbnf', 'jeevamrut', 'neemastra', 'brahmastra', 'agniastra', 'palekar', 'natural']
   },
   {
+    name: 'VanAushadhi (Medicinal Plants & Labs)',
+    path: '/medicinal-plants',
+    category: 'Crop Health & Advisory',
+    icon: FlaskConical,
+    color: 'text-teal-300 bg-teal-500/10 border-teal-500/20',
+    description: 'Scan village medicinal plants, medicine formulations, ₹/kg & lab buyers',
+    keywords: ['medicinal', 'herbs', 'ashwagandha', 'tulsi', 'giloy', 'kalmegh', 'ayurveda', 'lab', 'scientist', 'medicine plant']
+  },
+  {
     name: 'Real-Time Weather Alerts',
     path: '/weather-alerts',
-    category: 'Land & Satellite',
+    category: 'Farm & Weather',
     icon: CloudRain,
     color: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
     description: 'Live localized weather, frost, heavy rain & drought warnings',
     keywords: ['weather', 'rain', 'temperature', 'forecast', 'frost', 'alert', 'storm']
   },
   {
-    name: 'Satellite NDVI Crop Health',
-    path: '/satellite-mapping',
-    category: 'Land & Satellite',
-    icon: Satellite,
-    color: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
-    description: 'Sentinel-2 multispectral vegetation index mapping',
-    keywords: ['satellite', 'ndvi', 'sentinel', 'vigor', 'vegetation', 'map', 'space']
-  },
-  {
     name: 'My Farm & Land Boundary',
     path: '/my-farm',
-    category: 'Land & Satellite',
+    category: 'Farm & Weather',
     icon: Wheat,
     color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
     description: 'Interactive map perimeter selection & acreage auto-calculator',
     keywords: ['my farm', 'field', 'boundary', 'border', 'polygon', 'acreage', 'area']
+  },
+  {
+    name: 'Satellite Farm & NDVI Map',
+    path: '/satellite-mapping',
+    category: 'Farm & Weather',
+    icon: Layers,
+    color: 'text-teal-400 bg-teal-500/10 border-teal-500/20',
+    description: 'HD satellite farm viewer, GPS locator, polygon area & NDVI scanner',
+    keywords: ['satellite', 'map', 'gps', 'ndvi', 'field', 'boundary', 'aerial', 'view farm']
   },
   {
     name: 'AgroLease Connect (Farmland Lease)',
@@ -100,6 +118,24 @@ const TOOLS = [
     color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
     description: 'Verified organic inputs, seeds, fertilizers & farm tools',
     keywords: ['marketplace', 'shop', 'buy', 'seeds', 'fertilizer', 'pesticide', 'store']
+  },
+  {
+    name: 'FreshMandi Direct & Govt Prices',
+    path: '/fresh-mandi',
+    category: 'Commerce & Machinery',
+    icon: Store,
+    color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+    description: 'Live Govt vegetable/fruit APMC rates & direct farmer-to-shop deals',
+    keywords: ['freshmandi', 'vegetable', 'fruit', 'tomato', 'mango', 'shop', 'call farmer', 'govt price', 'mandi']
+  },
+  {
+    name: 'Borewell & Farm Hardware Hub',
+    path: '/hardware-hub',
+    category: 'Commerce & Machinery',
+    icon: Wrench,
+    color: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+    description: 'Submersible pumps, pipes, sprinklers, best brands, nearby shops & PMKSY calculator',
+    keywords: ['hardware', 'borewell', 'pump', 'pipe', 'sprinkler', 'drip', 'finolex', 'cri', 'texmo', 'wire', 'fencing']
   },
   {
     name: 'Yield & Market Price Forecast',
@@ -254,7 +290,7 @@ const CommandPalette = ({ isOpen, onClose }) => {
             {/* Quick Filter Tags */}
             <div className="flex items-center gap-1.5 px-5 py-2.5 bg-slate-100/70 dark:bg-slate-950/30 border-b border-slate-200 dark:border-white/5 overflow-x-auto scrollbar-none text-[10px] text-slate-500 dark:text-white/40 font-bold uppercase tracking-wider">
               <span><T>Quick</T>:</span>
-              {['Tractor', 'Disease', 'Weather', 'Organic', 'NDVI', 'Schemes'].map((tag) => (
+              {['Tractor', 'Disease', 'Weather', 'Organic', 'PMFBY', 'Schemes'].map((tag) => (
                 <button
                   key={tag}
                   onClick={() => setQuery(tag.toLowerCase())}

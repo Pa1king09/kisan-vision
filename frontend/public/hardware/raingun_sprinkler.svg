@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07111e"/>
+      <stop offset="100%" stop-color="#0f1b2e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="40%" stop-color="#e2e8f0"/>
+      <stop offset="70%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="copper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="50%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#9a3412"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="50%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#854d0e"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="340" fill="url(#bg)"/>
+  <rect width="640" height="340" fill="url(#glow)"/>
+  <g opacity="0.12" stroke="#94a3b8" stroke-width="0.7">
+    <path d="M0 70 H640 M0 140 H640 M0 210 H640 M0 280 H640"/>
+    <path d="M128 0 V340 M256 0 V340 M384 0 V340 M512 0 V340"/>
+  </g>
+  
+        <line x1="250" y1="248" x2="320" y2="145" stroke="#94a3b8" stroke-width="8"/>
+        <line x1="390" y1="248" x2="320" y2="145" stroke="#94a3b8" stroke-width="8"/>
+        <line x1="320" y1="248" x2="320" y2="115" stroke="#cbd5e1" stroke-width="10"/>
+        <path d="M300 115 L435 55 L442 68 L308 130 Z" fill="url(#brass)"/>
+        <path d="M442 58 Q515 24 580 78 M442 64 Q505 55 560 112" fill="none" stroke="#38bdf8" stroke-width="4" stroke-dasharray="10 6"/>
+        
+  <rect x="20" y="286" width="600" height="36" rx="10" fill="#040812" fill-opacity="0.78" stroke="#0ea5e9" stroke-opacity="0.35"/>
+  <text x="36" y="309" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">Brass Impact Rain-Gun + Tripod</text>
+  <text x="604" y="309" text-anchor="end" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#0ea5e9">Automat • Pyrotech • Jain</text>
+</svg>

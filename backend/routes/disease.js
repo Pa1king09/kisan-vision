@@ -1,9 +1,51 @@
 const express = require('express');
 const axios = require('axios');
 const router = express.Router();
-const { getDiseaseDetails } = require('../data/diseaseKnowledge');
+const { DISEASE_DATABASE, getDiseaseDetails } = require('../data/diseaseKnowledge');
 
 const ML_ENGINE_URL = process.env.ML_ENGINE_URL || 'http://127.0.0.1:5001';
+
+// Optional Gemini Vision helper for real-world field photos (activated automatically when GEMINI_API_KEY is set)
+async function tryGeminiPlantVision(imageDataUrl, cropHint = '', symptomHint = '') {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey || !imageDataUrl || !imageDataUrl.includes('base64,')) return null;
+  try {
+    const { GoogleGenerativeAI } = require('@google/generative-ai');
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+    const [meta, base64Data] = imageDataUrl.split('base64,');
+    const mimeMatch = meta.match(/data:(.*?);/);
+    const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+
+    const knownKeys = Object.keys(DISEASE_DATABASE).join(', ');
+    const prompt = `You are a senior Indian plant pathologist. Analyze this leaf/crop photo carefully.
+User crop hint: "${cropHint || 'Auto-detect'}". User symptom note: "${symptomHint || 'None'}".
+First check if this photo actually shows a real plant, crop, or leaf.
+If it is NOT a plant/leaf, return JSON: {"is_plant": false, "reason": "..."}
+If it IS a plant/leaf, return STRICT JSON ONLY:
+{
+  "is_plant": true,
+  "crop": "Exact crop name (e.g. Tomato, Chilli, Potato, Cotton, Rice, Wheat, Maize, Groundnut, Mango, Banana, etc.)",
+  "disease": "Exact disease name or Healthy",
+  "is_healthy": true or false,
+  "confidence": 85 to 99,
+  "matched_database_key": "closest key from [${knownKeys}] or empty string",
+  "visual_findings": ["concise visual observation 1", "concise visual observation 2"]
+}`;
+
+    const result = await model.generateContent([
+      prompt,
+      { inlineData: { data: base64Data, mimeType } }
+    ]);
+    const text = result.response?.text?.();
+    if (!text) return null;
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    return jsonMatch ? JSON.parse(jsonMatch[0]) : null;
+  } catch (err) {
+    console.warn('[Disease] Optional Gemini Vision skipped:', err.message);
+    return null;
+  }
+}
 
 // ─── Disease Knowledge Base ───────────────────────────────────────────────────
 const DISEASES = [
@@ -784,7 +826,7 @@ router.get('/disease-samples', (req, res) => {
 // POST /api/disease-detect-image
 router.post('/disease-detect-image', async (req, res) => {
   try {
-    const { image, sample_id, crop = '' } = req.body;
+    const { image, sample_id, crop = '', symptoms = '' } = req.body;
 
     if (!image && !sample_id) {
       return res.status(400).json({ success: false, message: 'No leaf photo provided for diagnosis' });
@@ -803,17 +845,31 @@ router.post('/disease-detect-image', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid or missing leaf photo data' });
     }
 
-    // Call Real Deep Learning PyTorch Inference & Grad-CAM Service
-    let mlResponse;
-    try {
-      mlResponse = await axios.post(`${ML_ENGINE_URL}/predict-disease-image`, {
+    // Run Optional Gemini Vision (if GEMINI_API_KEY configured) + Local PyTorch Grad-CAM in parallel
+    const [geminiRes, mlSettled] = await Promise.allSettled([
+      tryGeminiPlantVision(imageToSend, crop, symptoms),
+      axios.post(`${ML_ENGINE_URL}/predict-disease-image`, {
         image: imageToSend,
         crop: crop
       }, {
         timeout: 35000,
         maxContentLength: 50 * 1024 * 1024
+      })
+    ]);
+
+    const geminiData = geminiRes.status === 'fulfilled' ? geminiRes.value : null;
+    if (geminiData && geminiData.is_plant === false) {
+      return res.status(422).json({
+        success: false,
+        is_plant: false,
+        error_type: 'NON_PLANT_OBJECT',
+        message: 'No plant, leaf, or crop detected in this image. Please capture or upload a clear photo of a crop leaf.',
+        reason: geminiData.reason || 'Verified by Vision AI'
       });
-    } catch (mlErr) {
+    }
+
+    if (mlSettled.status === 'rejected') {
+      const mlErr = mlSettled.reason;
       if (mlErr.response && (mlErr.response.status === 422 || mlErr.response.data?.is_plant === false)) {
         const rejectData = mlErr.response.data || {};
         return res.status(422).json({
@@ -824,53 +880,65 @@ router.post('/disease-detect-image', async (req, res) => {
           reason: rejectData.reason
         });
       }
-      console.error('ML inference server unreachable:', mlErr.message);
-      return res.status(503).json({
-        success: false,
-        message: 'The AI Deep Learning Inference Engine is currently unavailable. Please ensure the PyTorch MobileNetV2 service is running on port 5001.'
-      });
-    }
-
-    const mlData = mlResponse.data;
-    if (!mlData || !mlData.success) {
-      if (mlData && mlData.is_plant === false) {
-        return res.status(422).json({
+      if (!geminiData) {
+        console.error('ML inference server unreachable:', mlErr.message);
+        return res.status(503).json({
           success: false,
-          is_plant: false,
-          error_type: mlData.error_type || 'NON_PLANT_OBJECT',
-          message: mlData.error || 'No plant, leaf, or crop detected in this image. Kisan Vision Instant Disease Doctor only analyzes plant leaves and crops. Please capture or upload a clear photo of a crop leaf.',
-          reason: mlData.reason
+          message: 'The AI Deep Learning Inference Engine is currently unavailable. Please ensure the PyTorch MobileNetV2 service is running on port 5001.'
         });
       }
-      return res.status(500).json({
+    }
+
+    const mlData = mlSettled.status === 'fulfilled' ? mlSettled.value.data : null;
+    if (mlData && !mlData.success && mlData.is_plant === false && !geminiData) {
+      return res.status(422).json({
         success: false,
-        message: mlData?.error || 'AI Deep Learning model failed to classify this leaf.'
+        is_plant: false,
+        error_type: mlData.error_type || 'NON_PLANT_OBJECT',
+        message: mlData.error || 'No plant, leaf, or crop detected in this image.',
+        reason: mlData.reason
       });
     }
 
+    // Fuse Gemini Vision (when available) with Local PyTorch Grad-CAM
+    const resolvedCrop = geminiData?.crop || mlData?.crop || crop || 'Crop';
+    const resolvedDisease = geminiData?.disease || mlData?.disease || 'Unknown';
+    const resolvedHealthy = geminiData ? Boolean(geminiData.is_healthy) : Boolean(mlData?.is_healthy);
+    const resolvedClass = geminiData?.matched_database_key || mlData?.class_name || `${resolvedCrop}___${resolvedDisease.replace(/\s+/g, '_')}`;
+    const resolvedConfidence = geminiData?.confidence || mlData?.confidence || 80;
+
     // Retrieve verified agronomic knowledge for the predicted class
-    const details = getDiseaseDetails(mlData.class_name);
+    const details = getDiseaseDetails(resolvedClass);
+    const resolvedSeverity = resolvedHealthy ? 'Low' : (details.severity || 'Medium');
+    const resolvedChem = resolvedHealthy
+      ? { registered_products: [], label_instructions: 'Leaf is healthy — no chemical fungicide/pesticide required.', safety_precautions: ['None.'] }
+      : details.chemical_management;
 
     const enrichedResult = {
-      name: `${mlData.crop} - ${mlData.disease}`,
-      crop: mlData.crop,
-      disease: mlData.disease,
-      plantvillage_class: mlData.class_name,
-      confidence: mlData.confidence,
-      is_uncertain: mlData.is_uncertain,
-      is_healthy: mlData.is_healthy,
-      original_image: mlData.original_image,
-      heatmap_image: mlData.heatmap_image,
-      overlay_image: mlData.overlay_image,
-      xai_explanation: mlData.xai_explanation,
-      top3: mlData.top3 || [],
-      severity: details.severity,
-      symptoms: details.symptoms,
-      causes: details.causes,
-      chemical_management: details.chemical_management,
+      name: `${resolvedCrop} - ${resolvedDisease}`,
+      crop: resolvedCrop,
+      disease: resolvedDisease,
+      plantvillage_class: resolvedClass,
+      confidence: resolvedConfidence,
+      is_uncertain: !geminiData && Boolean(mlData?.is_uncertain),
+      is_healthy: resolvedHealthy,
+      original_image: mlData?.original_image || imageToSend,
+      heatmap_image: mlData?.heatmap_image || null,
+      overlay_image: mlData?.overlay_image || null,
+      xai_explanation: geminiData?.visual_findings?.length
+        ? `${geminiData.visual_findings.join(' ')} ${mlData?.xai_explanation || ''}`.trim()
+        : mlData?.xai_explanation,
+      top3: mlData?.top3 || [],
+      engine_mode: geminiData ? 'Gemini Vision + PyTorch Grad-CAM' : 'Local PyTorch MobileNetV2 + Leaf Segmentation',
+      severity: resolvedSeverity,
+      symptoms: resolvedHealthy ? ['Uniform green chlorophyll distribution with no active foliar lesions or mildew.'] : details.symptoms,
+      causes: resolvedHealthy ? ['Healthy crop vigor and balanced field care.'] : details.causes,
+      chemical_management: resolvedChem,
       biological_management: details.biological_management,
       expert_consultation: details.expert_consultation,
-      treatment: details.chemical_management?.registered_products?.map(p => `${p.name} @ ${p.dosage} - ${p.timing}`) || [],
+      treatment: resolvedHealthy
+        ? ['No chemical treatment needed — plant leaf is healthy!']
+        : (resolvedChem?.registered_products?.map(p => `${p.name} @ ${p.dosage} - ${p.timing}`) || []),
       organic_treatment: [
         ...(details.biological_management?.organic_sprays || []),
         ...(details.biological_management?.cultural_practices?.slice(0, 2) || [])

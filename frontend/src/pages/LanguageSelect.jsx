@@ -92,7 +92,7 @@ const LanguageSelect = () => {
                 No language found
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div data-no-translate="true" className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 <AnimatePresence mode="popLayout">
                   {filtered.map((lang, idx) => {
                     const isSelected = selected === lang.code;

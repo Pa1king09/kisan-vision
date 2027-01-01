@@ -81,7 +81,7 @@ const CommandCenterHero = () => {
           </div>
           <div className="flex items-center gap-3">
             <div className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse" style={{animationDelay:'0.5s'}} />
-            <span className="text-[15px] font-mono text-brand-text-tertiary">SAT_FEED v4.2.1</span>
+            <span className="text-[15px] font-mono text-brand-text-tertiary">XAI_SHAP v4.2.1</span>
           </div>
         </motion.div>
 
@@ -166,7 +166,7 @@ const CommandCenterHero = () => {
         {/* Sub */}
         <motion.p initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:0.8,duration:1}}
           className="text-brand-text-secondary text-base md:text-lg max-w-xl mx-auto leading-relaxed mb-10 font-light">
-          <T>Satellite intelligence. Predictive crop modeling. Explainable AI decisions. One unified command center.</T>
+          <T>Explainable crop AI. Instant leaf disease scanner. Farmer loans, insurance & 22-language voice support.</T>
         </motion.p>
 
         {/* CTAs */}

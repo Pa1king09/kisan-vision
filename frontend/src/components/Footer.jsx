@@ -59,14 +59,14 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* Tech Stack */}
+          {/* Farmer Support */}
           <div className="space-y-5">
-            <T as="h4" className="text-xs font-semibold uppercase text-brand-text-tertiary tracking-[0.15em] font-display">Technology</T>
+            <T as="h4" className="text-xs font-semibold uppercase text-brand-text-tertiary tracking-[0.15em] font-display">Farmer Tools</T>
             <div className="flex flex-wrap gap-2">
-              <TechBadge icon={<Cpu size={12} />} label="XGBoost" />
-              <TechBadge icon={<BarChart size={12} />} label="SHAP" />
-              <TechBadge icon={<Database size={12} />} label="MongoDB" />
-              <TechBadge icon={<Leaf size={12} />} label="Explainable AI" />
+              <TechBadge icon={<Leaf size={12} />} label="51+ Crops AI" />
+              <TechBadge icon={<Cpu size={12} />} label="Live Mandi Rates" />
+              <TechBadge icon={<BarChart size={12} />} label="Satellite Farm Map" />
+              <TechBadge icon={<Database size={12} />} label="22 Languages" />
             </div>
           </div>
         </div>

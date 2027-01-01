@@ -69,9 +69,9 @@ const LanguageSwitcher = ({ compact = false }) => {
       >
         <Globe size={15} className="shrink-0 text-emerald-400" />
         {!compact && (
-          <span className="hidden sm:inline max-w-[70px] truncate">{currentLanguage.nativeName}</span>
+          <span data-no-translate="true" className="hidden sm:inline max-w-[70px] truncate">{currentLanguage.nativeName}</span>
         )}
-        <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md text-slate-900 shrink-0" style={{ background: 'linear-gradient(135deg,#34D399,#22D3EE)' }}>
+        <span data-no-translate="true" className="text-[10px] font-black px-1.5 py-0.5 rounded-md text-slate-900 shrink-0" style={{ background: 'linear-gradient(135deg,#34D399,#22D3EE)' }}>
           {currentLanguage.code === 'en' ? 'EN' : currentLanguage.code.toUpperCase()}
         </span>
         <ChevronDown
@@ -144,7 +144,7 @@ const LanguageSwitcher = ({ compact = false }) => {
                   </div>
 
                   {/* Language List - Smooth Scrollable */}
-                  <div className="flex-1 overflow-y-auto p-2 space-y-1 max-h-[50vh]" style={{ overscrollBehavior: 'contain' }}>
+                  <div data-no-translate="true" className="flex-1 overflow-y-auto p-2 space-y-1 max-h-[50vh]" style={{ overscrollBehavior: 'contain' }}>
                     {filtered.length === 0 ? (
                       <div className="text-center py-8 text-white/40 text-xs font-medium">
                         No language found matching "{search}"
@@ -254,7 +254,7 @@ const LanguageSwitcher = ({ compact = false }) => {
                 </div>
 
                 {/* Language List */}
-                <div className="max-h-64 overflow-y-auto py-1" style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--accent-primary) transparent' }}>
+                <div data-no-translate="true" className="max-h-64 overflow-y-auto py-1" style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--accent-primary) transparent' }}>
                   {filtered.length === 0 ? (
                     <div className="text-center py-6 text-brand-text-secondary text-xs font-medium">No language found</div>
                   ) : (

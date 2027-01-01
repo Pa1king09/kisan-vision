@@ -54,6 +54,10 @@ const FARMING_KB = [
         keywords: ['seed', 'variety', 'hybrid', 'sow', 'sowing'],
         answer: `Seed selection tips:\n- Always use **certified seeds** from registered dealers (look for tag with lot no. & germination %).\n- **HYV (High Yielding Varieties)** from ICAR/SAU give 20–40% more yield.\n- **Seed treatment**: treat with Thiram (2g/kg) or Trichoderma (4g/kg) before sowing to prevent seed-borne diseases.\n- Soak seeds in water for 8–12 hours before sowing for better germination.\n- Store seeds in cool, dry place in airtight containers.`
     },
+    {
+        keywords: ['cow', 'buffalo', 'goat', 'sheep', 'ox', 'hen', 'poultry', 'milk', 'livestock', 'pashu', 'udder', 'mastitis', 'breed'],
+        answer: `For livestock & dairy support, open the **Pashu Care (Livestock AI)** page in KisanVision!\n- **Health Triage**: Upload a photo, speak or type internal/external symptoms for cow, buffalo, goat, sheep, ox, or hen.\n- **Low Milk Yield**: Give 60–90L clean water daily, 60:40 green + dry fodder, 50g chelated mineral mix, and check for mastitis or worms.\n- **Breed AI**: Identify breeds or find the best breed for your local climate & budget.\n- **Emergency Vet**: Call **1962** (Mobile Vet Unit) before using any injectable antibiotics.`
+    },
 ];
 
 function getOfflineReply(message) {

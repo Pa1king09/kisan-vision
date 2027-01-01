@@ -6,11 +6,15 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { 
   Satellite, Layers, MapPin, RefreshCw, AlertCircle, CheckCircle2, 
-  TrendingUp, Sparkles, Eye, Info, ChevronRight, Activity, ShieldCheck 
+  TrendingUp, Sparkles, Eye, Info, ChevronRight, Activity, ShieldCheck,
+  Crosshair, Search, Sprout
 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import toast from 'react-hot-toast';
+import { useNavigate } from 'react-router-dom';
 import { getActiveApiUrl } from '../utils/mobileInit';
+import { getAccuratePosition } from '../utils/gpsService';
+import { computePolygonStats } from '../components/SatelliteFarmPicker';
 
 const API = getActiveApiUrl();
 
@@ -37,13 +41,14 @@ function RecenterMap({ center }) {
   const map = useMap();
   useEffect(() => {
     if (center) {
-      map.setView(center, 16);
+      map.flyTo(center, 18, { duration: 1.0 });
     }
   }, [center, map]);
   return null;
 }
 
 export default function SatelliteFieldMapping() {
+  const navigate = useNavigate();
   const [coordinates, setCoordinates] = useState([]);
   const [mapType, setMapType] = useState('google_hybrid'); // google_hybrid | google_satellite | esri_satellite | openstreet
   const [loading, setLoading] = useState(false);
@@ -51,6 +56,52 @@ export default function SatelliteFieldMapping() {
   const [samples, setSamples] = useState([]);
   const [selectedCrop, setSelectedCrop] = useState('Rice (Paddy)');
   const [center, setCenter] = useState([17.9784, 79.5941]); // Default to Warangal, Telangana
+  const [searchQuery, setSearchQuery] = useState('');
+  const [locating, setLocating] = useState(false);
+
+  const handleLocateMyFarm = async () => {
+    setLocating(true);
+    try {
+      const pos = await getAccuratePosition();
+      setCenter([pos.lat, pos.lon]);
+      setCoordinates([]);
+      setNdviData(null);
+      toast.success(`GPS zoomed to your location (±${pos.accuracy ? Math.round(pos.accuracy) : '~'}m) — tap boundary corners on your farm!`);
+    } catch (err) {
+      toast.error(err.message || 'Unable to access GPS.');
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const handlePlaceSearch = async (e) => {
+    if (e) e.preventDefault();
+    if (!searchQuery.trim()) return;
+    setLocating(true);
+    try {
+      const res = await axios.get(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery + ' India')}&limit=1`, { timeout: 7000 });
+      if (res.data?.[0]) {
+        const hit = res.data[0];
+        setCenter([parseFloat(hit.lat), parseFloat(hit.lon)]);
+        setCoordinates([]);
+        setNdviData(null);
+        toast.success(`Found ${hit.display_name.split(',').slice(0, 2).join(', ')} — tap your field perimeter!`);
+      } else {
+        toast.error('Location not found.');
+      }
+    } catch {
+      toast.error('Search timed out.');
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const handleRecommendFromField = () => {
+    const polyStats = computePolygonStats(coordinates);
+    const target = polyStats.centroid || center;
+    const acres = polyStats.acres > 0 ? polyStats.acres : (ndviData?.area_acres || 2);
+    navigate(`/recommend?lat=${target[0].toFixed(6)}&lon=${target[1].toFixed(6)}&acres=${acres}`);
+  };
 
   // Load preset sample farms on mount
   useEffect(() => {
@@ -160,49 +211,96 @@ export default function SatelliteFieldMapping() {
         </motion.div>
 
         {/* Controls Toolbar */}
-        <div className="bg-gray-800/60 backdrop-blur-md border border-gray-700/60 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Sample Selector */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-400 font-medium">📍 Sample Estates:</span>
-              <select
-                onChange={(e) => {
-                  const s = samples.find(x => x.id === e.target.value);
-                  if (s) loadSampleFarm(s);
-                }}
-                className="bg-gray-900 border border-gray-700 rounded-xl px-3 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-emerald-500"
+        <div className="bg-gray-800/60 backdrop-blur-md border border-gray-700/60 rounded-2xl p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <form onSubmit={handlePlaceSearch} className="flex-1 min-w-[260px] flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search your village, mandal or district..."
+                  className="w-full bg-gray-900 border border-gray-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={locating}
+                className="px-3.5 py-2 bg-gray-900 hover:bg-gray-800 text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-bold"
               >
-                {samples.map(s => (
-                  <option key={s.id} value={s.id}>{s.name} ({s.crop})</option>
-                ))}
-              </select>
-            </div>
+                Search
+              </button>
+              <button
+                type="button"
+                onClick={handleLocateMyFarm}
+                disabled={locating}
+                className="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-black flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <Crosshair size={14} className={locating ? 'animate-spin' : ''} />
+                <span>Locate My GPS</span>
+              </button>
+            </form>
 
-            {/* Map Layer Switcher */}
-            <div className="flex items-center gap-2">
-              <Layers size={13} className="text-emerald-400 shrink-0" />
-              <select
-                value={mapType}
-                onChange={e => setMapType(e.target.value)}
-                className="bg-gray-900 border border-gray-700 rounded-xl px-3 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-emerald-500 cursor-pointer"
-              >
-                {Object.entries(TILE_LAYERS).map(([key, layer]) => (
-                  <option key={key} value={key}>{layer.label}</option>
-                ))}
-              </select>
-            </div>
+            <button
+              type="button"
+              onClick={handleRecommendFromField}
+              className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-lg shadow-emerald-500/20"
+            >
+              <Sprout size={14} />
+              <span>Recommend Crops for This Field →</span>
+            </button>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-gray-400">
-              Boundary: <span className="text-emerald-400 font-bold">{coordinates.length}</span> points {coordinates.length >= 3 ? '(Complete Polygon)' : '(Click 3+ points on map)'}
-            </span>
-            <button
-              onClick={clearBoundary}
-              className="text-xs px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 rounded-xl transition-all"
-            >
-              Clear Boundary
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-gray-700/50">
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Sample Selector */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-gray-400 font-medium">📍 Sample Estates:</span>
+                <select
+                  onChange={(e) => {
+                    const s = samples.find(x => x.id === e.target.value);
+                    if (s) loadSampleFarm(s);
+                  }}
+                  className="bg-gray-900 border border-gray-700 rounded-xl px-3 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-emerald-500"
+                >
+                  {samples.map(s => (
+                    <option key={s.id} value={s.id}>{s.name} ({s.crop})</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Map Layer Switcher */}
+              <div className="flex items-center gap-2">
+                <Layers size={13} className="text-emerald-400 shrink-0" />
+                <select
+                  value={mapType}
+                  onChange={e => setMapType(e.target.value)}
+                  className="bg-gray-900 border border-gray-700 rounded-xl px-3 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-emerald-500 cursor-pointer"
+                >
+                  {Object.entries(TILE_LAYERS).map(([key, layer]) => (
+                    <option key={key} value={key}>{layer.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-gray-400">
+                Boundary: <span className="text-emerald-400 font-bold">{coordinates.length}</span> points
+                {coordinates.length >= 3 && (
+                  <span className="ml-2 text-emerald-300 font-bold">
+                    • {computePolygonStats(coordinates).acres} Acres ({computePolygonStats(coordinates).guntas} Guntas)
+                  </span>
+                )}
+              </span>
+              <button
+                onClick={clearBoundary}
+                className="text-xs px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 rounded-xl transition-all"
+              >
+                Clear Boundary
+              </button>
+            </div>
           </div>
         </div>
 

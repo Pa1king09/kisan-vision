@@ -21,10 +21,25 @@ const setCache = (key, data) => {
 
 // --- Shared Constants ---
 const CLIMATE_CROP_MAP = {
-    "tropical": ["rice", "banana", "coconut", "papaya", "coffee", "jute", "rubber", "tea", "mango", "pomegranate"],
-    "semi_arid": ["cotton", "pigeonpeas", "maize", "sorghum", "millets", "groundnut", "sunflower", "soybean", "castor"],
-    "temperate": ["apple", "grapes", "orange", "pear", "peach", "cherry", "plum", "walnut", "almond", "wheat", "barley"],
-    "arid": ["date palm", "cactus", "agave", "jojoba", "moongbean"]
+    "tropical": [
+        "rice", "banana", "coconut", "papaya", "coffee", "jute", "mango",
+        "black pepper", "cardamom", "turmeric", "pineapple", "jackfruit",
+        "bitter gourd", "okra", "sweet potato", "maize", "pigeon peas"
+    ],
+    "semi_arid": [
+        "cotton", "pigeon peas", "maize", "jowar", "ragi", "soybean",
+        "sunflower", "black gram", "mung bean", "horse gram", "onion",
+        "tomato", "brinjal", "drumstick", "pomegranate", "grapes", "mango", "okra"
+    ],
+    "temperate": [
+        "apple", "wheat", "barley", "rapeseed", "chickpea", "lentil",
+        "kidney beans", "potato", "cabbage", "cauliflower", "radish",
+        "garlic", "coriander", "onion", "orange", "grapes", "pomegranate"
+    ],
+    "arid": [
+        "moth beans", "mung bean", "watermelon", "muskmelon", "jowar",
+        "chickpea", "barley", "pomegranate", "drumstick", "horse gram"
+    ]
 };
 
 const STATE_SOIL_MAP = {
@@ -60,10 +75,15 @@ const WMO_CODES = {
     95: 'thunderstorm', 96: 'thunderstorm with hail', 99: 'thunderstorm with heavy hail'
 };
 
-function determineClimateZone(temperature, rainfall) {
-    if (temperature > 28 && rainfall > 150) return 'tropical';
-    if (temperature > 30 && rainfall < 50) return 'arid';
-    if (temperature < 22) return 'temperate';
+function determineClimateZone(temperature, rainfall, humidity = 60, elevation = 150) {
+    const t = temperature ?? 25;
+    const r = rainfall ?? 5;
+    const h = humidity ?? 60;
+    const e = elevation ?? 150;
+
+    if (t < 20 || e >= 1100) return 'temperate';
+    if (t >= 30 && h < 45 && r < 2.5) return 'arid';
+    if (t >= 21 && (h >= 75 || r >= 6 || (r >= 3 && h >= 68))) return 'tropical';
     return 'semi_arid';
 }
 
@@ -145,6 +165,59 @@ const getGeocode = async (state, district, village) => {
     }
 };
 
+const reverseGeocodePlace = async (lat, lon) => {
+    const rLat = parseFloat(lat).toFixed(4);
+    const rLon = parseFloat(lon).toFixed(4);
+    const key = getCacheKey('revgeo', { rLat, rLon });
+    const cached = getFromCache(key);
+    if (cached) return cached;
+
+    let city = '';
+    let district = '';
+    let state = '';
+    let country = 'IN';
+
+    const [nomRes, bdcRes] = await Promise.allSettled([
+        axios.get(
+            `https://nominatim.openstreetmap.org/reverse?lat=${rLat}&lon=${rLon}&format=json&zoom=14&addressdetails=1`,
+            { headers: { 'User-Agent': 'AGRO.XAI/1.0 (crop recommendation app)' }, timeout: 5500 }
+        ),
+        axios.get(
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${rLat}&longitude=${rLon}&localityLanguage=en`,
+            { timeout: 5000 }
+        )
+    ]);
+
+    if (nomRes.status === 'fulfilled' && nomRes.value?.data?.address) {
+        const addr = nomRes.value.data.address;
+        city = addr.village || addr.town || addr.suburb || addr.city_district || addr.city || addr.municipality || addr.hamlet || '';
+        district = addr.county || addr.state_district || '';
+        state = addr.state || '';
+        country = (addr.country_code || 'in').toUpperCase();
+    }
+
+    if (bdcRes.status === 'fulfilled' && bdcRes.value?.data) {
+        const b = bdcRes.value.data;
+        if (!city) city = b.locality || b.city || '';
+        if (!district) {
+            const admin = b.localityInfo?.administrative || [];
+            const distObj = admin.find(a => a.adminLevel === 5 || a.adminLevel === 6) || admin.find(a => /district/i.test(a.description || ''));
+            district = distObj?.name || '';
+        }
+        if (!state) state = b.principalSubdivision || '';
+        if (!country || country === 'IN') country = (b.countryCode || 'IN').toUpperCase();
+    }
+
+    const parts = [city, district, state].filter(Boolean).filter((v, i, arr) =>
+        arr.findIndex(x => x.toLowerCase() === v.toLowerCase()) === i
+    );
+    const label = parts.join(', ') || `${parseFloat(lat).toFixed(3)}, ${parseFloat(lon).toFixed(3)}`;
+
+    const result = { city: label, shortCity: city || district || state || 'Field Location', district, state, country };
+    setCache(key, result);
+    return result;
+};
+
 const getWeather = async (lat, lon) => {
     // Round to 2 decimal places to increase cache hits for nearby requests
     const rLat = parseFloat(lat).toFixed(2);
@@ -188,19 +261,11 @@ const getWeather = async (lat, lon) => {
         const elevation = d.elevation || 0;
         const weather_description = WMO_CODES[d.current.weather_code] || 'clear sky';
 
-        let city = 'Your Location';
-        let country = 'IN';
-        try {
-            const revGeo = await axios.get(
-                `https://nominatim.openstreetmap.org/reverse?lat=${rLat}&lon=${rLon}&format=json&zoom=10&addressdetails=1`,
-                { headers: { 'User-Agent': 'AGRO.XAI/1.0 (crop recommendation app)' }, timeout: 6000 }
-            );
-            const addr = revGeo.data?.address || {};
-            city = addr.city || addr.town || addr.municipality || addr.city_district || addr.suburb || addr.village || addr.hamlet || addr.county || addr.state_district || addr.state || 'Your Location';
-            country = (addr.country_code || 'in').toUpperCase();
-        } catch (geoErr) {}
+        const geoPlace = await reverseGeocodePlace(lat, lon);
+        const city = geoPlace.city;
+        const country = geoPlace.country;
 
-        const climateZone = determineClimateZone(temperature, rainfall);
+        const climateZone = determineClimateZone(temperature, rainfall, humidity, elevation);
         const season = getCurrentSeason();
 
         const result = {
@@ -289,8 +354,8 @@ const getSoil = async (lat, lon) => {
     }
 };
 
-const filterCrops = (crops, temperature, rainfall) => {
-    const climateZone = determineClimateZone(temperature || 25, rainfall || 100);
+const filterCrops = (crops, temperature, rainfall, humidity = 60, elevation = 150) => {
+    const climateZone = determineClimateZone(temperature || 25, rainfall ?? 5, humidity, elevation);
     const suitableCrops = CLIMATE_CROP_MAP[climateZone] || [];
     const filteredCrops = crops.filter(crop =>
         suitableCrops.some(s =>
@@ -307,6 +372,7 @@ const filterCrops = (crops, temperature, rainfall) => {
 
 module.exports = {
     getGeocode,
+    reverseGeocodePlace,
     getWeather,
     getSoil,
     filterCrops,

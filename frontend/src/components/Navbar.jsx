@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
 import { 
   Leaf, Home as HomeIcon, Sprout, LogOut, User, Wheat, 
   Sun, Moon, Menu, X, Bug, Calendar, Building2, TrendingUp, 
-  Users, Satellite, ShoppingBag, CloudRain, Tractor, ChevronDown,
+  Users, ShoppingBag, CloudRain, Tractor, ChevronDown,
   Search, Sparkles, Command, Cpu, History, ArrowRight, ShieldAlert,
-  Layers, Server, Smartphone, Download, ArrowUpCircle
+  Layers, Server, Smartphone, Download, ArrowUpCircle, HeartPulse, Store, FlaskConical, Wrench
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
@@ -15,6 +16,8 @@ import CommandPalette from './CommandPalette';
 import ServerModal from './ServerModal';
 import T from './T';
 import { useLanguage } from '../context/LanguageContext';
+import ServicePhotoCard from './ServicePhotoCard';
+import { SERVICES_CATALOG, SERVICE_ROLE_TABS } from '../data/servicesCatalog';
 
 const MEGA_MENU_CATEGORIES = [
   {
@@ -30,6 +33,15 @@ const MEGA_MENU_CATEGORIES = [
         desc: 'Leaf photo & voice symptom AI diagnosis'
       },
       {
+        name: 'Pashu Care (Livestock AI)',
+        path: '/pashu-care',
+        icon: HeartPulse,
+        badge: 'NEW',
+        badgeColor: 'bg-emerald-500 text-slate-950 font-black',
+        color: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/40',
+        desc: 'Animal health, milk booster, breed AI & care orders'
+      },
+      {
         name: 'Farm Calendar',
         path: '/farm-calendar',
         icon: Calendar,
@@ -42,20 +54,50 @@ const MEGA_MENU_CATEGORIES = [
         icon: Leaf,
         color: 'text-teal-400 bg-teal-500/10 border-teal-500/20',
         desc: 'Jeevamrut, Neemastra & natural bio-pesticides'
+      },
+      {
+        name: 'VanAushadhi (Medicinal Plants)',
+        path: '/medicinal-plants',
+        icon: FlaskConical,
+        badge: 'NEW',
+        badgeColor: 'bg-teal-400 text-slate-950 font-black',
+        color: 'text-teal-300 bg-teal-500/15 border-teal-500/40',
+        desc: 'Scan medicinal herbs, medicine uses & sell to labs'
       }
     ]
   },
   {
-    title: 'Land & Satellite',
-    icon: '🛰️',
-    badge: 'Remote Sensing',
+    title: 'Farm, Weather & Insights',
+    icon: '🌾',
+    badge: 'Smart Farm',
     items: [
       {
-        name: 'Satellite NDVI',
+        name: 'My Farm & Plot Registry',
+        path: '/my-farm',
+        icon: Wheat,
+        color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+        desc: 'Register farm plots, acreage & soil records'
+      },
+      {
+        name: 'Satellite Farm Map',
         path: '/satellite-mapping',
-        icon: Satellite,
+        icon: Layers,
+        color: 'text-teal-400 bg-teal-500/10 border-teal-500/20',
+        desc: 'HD satellite view, GPS farm pin & field acreage'
+      },
+      {
+        name: 'Live Weather Alerts',
+        path: '/weather-alerts',
+        icon: CloudRain,
         color: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
-        desc: 'Sentinel-2 multispectral crop vigor index'
+        desc: 'Open-Meteo frost, heatwave & storm warnings'
+      },
+      {
+        name: 'Farm Intelligence',
+        path: '/intelligence',
+        icon: Cpu,
+        color: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
+        desc: 'Yield analytics, risk & soil improvement insights'
       }
     ]
   },
@@ -79,6 +121,22 @@ const MEGA_MENU_CATEGORIES = [
         icon: Tractor,
         color: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
         desc: 'Rent tractors, harvesters & drone sprayers'
+      },
+      {
+        name: 'Borewell & Farm Hardware',
+        path: '/hardware-hub',
+        icon: Wrench,
+        badge: 'NEW',
+        badgeColor: 'bg-amber-400 text-slate-950 font-black',
+        color: 'text-amber-300 bg-amber-500/15 border-amber-500/40',
+        desc: 'Pumps, pipes, sprinklers, best brands & nearby shops'
+      },
+      {
+        name: 'FreshMandi Direct & Prices',
+        path: '/fresh-mandi',
+        icon: Store,
+        color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+        desc: 'Govt vegetable/fruit rates & direct shop deals'
       },
       {
         name: 'Agri Marketplace',
@@ -145,9 +203,12 @@ const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
+  const [serviceRole, setServiceRole] = useState('farmers');
+  const [serviceQuery, setServiceQuery] = useState('');
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [serverModalOpen, setServerModalOpen] = useState(false);
   const megaMenuRef = useRef(null);
+  const servicesOverlayRef = useRef(null);
 
   const isHome = location.pathname === '/';
 
@@ -164,10 +225,25 @@ const Navbar = () => {
     setMegaMenuOpen(false);
   }, [location.pathname]);
 
+  // Lock background page scroll completely whenever Services menu or Mobile drawer is open
+  useEffect(() => {
+    if (megaMenuOpen || mobileOpen) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = prev;
+        document.documentElement.style.overflow = '';
+      };
+    }
+  }, [megaMenuOpen, mobileOpen]);
+
   // Click outside to close mega menu
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (megaMenuRef.current && !megaMenuRef.current.contains(e.target)) {
+      const clickedNav = megaMenuRef.current && megaMenuRef.current.contains(e.target);
+      const clickedOverlay = servicesOverlayRef.current && servicesOverlayRef.current.contains(e.target);
+      if (!clickedNav && !clickedOverlay) {
         setMegaMenuOpen(false);
       }
     };
@@ -267,130 +343,6 @@ const Navbar = () => {
                     <span>{t('navServices') || 'Services'}</span>
                     <ChevronDown size={13} className={`transition-transform duration-200 ${megaMenuOpen ? 'rotate-180' : ''}`} />
                   </button>
-
-                  {/* ═══ MEGA-MENU DROPDOWN PANEL ═══ */}
-                  <AnimatePresence>
-                    {megaMenuOpen && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                        transition={{ duration: 0.18 }}
-                        className="absolute right-0 sm:right-2 top-full mt-3 w-[840px] max-w-[calc(100vw-2rem)] bg-white dark:bg-slate-950/95 backdrop-blur-2xl border border-slate-200 dark:border-white/10 rounded-3xl p-5 sm:p-6 shadow-2xl z-[150]"
-                      >
-                        {/* Top banner inside mega-menu */}
-                        <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200 dark:border-white/10">
-                          <div className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
-                            <span className="text-[11px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
-                              KisanVision Platform Ecosystem & Services
-                            </span>
-                          </div>
-                          <span className="text-[10px] text-slate-500 dark:text-white/40 font-mono">
-                            Press <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/10 rounded text-slate-700 dark:text-white/70">Ctrl+K</kbd> to search
-                          </span>
-                        </div>
-
-                        {/* Emergency Quick Action Callout for PMFBY 72h Claim */}
-                        <Link
-                          to="/pmfby-claim"
-                          onClick={() => setMegaMenuOpen(false)}
-                          className="flex items-center justify-between p-3 mb-4 rounded-2xl bg-gradient-to-r from-rose-50 via-rose-100/60 to-amber-50 dark:from-rose-950/80 dark:via-rose-900/40 dark:to-slate-900 border border-rose-300 dark:border-rose-500/50 hover:border-rose-500 dark:hover:border-rose-400 shadow-md dark:shadow-lg text-xs transition-all group"
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 border border-rose-400/40 shadow-inner">
-                              <ShieldAlert size={17} className="animate-pulse" />
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="font-black text-rose-800 dark:text-rose-300 uppercase tracking-wide text-xs">
-                                  🚨 Crop Damaged by Hailstorm or Flood?
-                                </span>
-                                <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white font-black text-[9px] uppercase tracking-wider animate-pulse">
-                                  72-Hour Rule
-                                </span>
-                              </div>
-                              <p className="text-[10px] text-rose-950/80 dark:text-white/70 mt-0.5">
-                                Intimate damage within 72h. Auto-calculate compensation & generate official claim intimation letter.
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1.5 text-xs font-black text-rose-600 dark:text-rose-400 group-hover:text-rose-700 dark:group-hover:text-rose-300 group-hover:translate-x-1 transition-all shrink-0 pr-1">
-                            <span>File Claim Now</span> <ArrowRight size={13} />
-                          </div>
-                        </Link>
-
-                        {/* 4 Categorized Columns */}
-                        <div className="grid grid-cols-4 gap-3.5 sm:gap-4">
-                          {MEGA_MENU_CATEGORIES.map((cat, idx) => (
-                            <div key={idx} className="space-y-2">
-                              {/* Category Header */}
-                              <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-white/5">
-                                <div className="flex items-center gap-1.5">
-                                  <span>{cat.icon}</span>
-                                  <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                                    <T>{cat.title}</T>
-                                  </h4>
-                                </div>
-                              </div>
-
-                              {/* Tools List */}
-                              <div className="space-y-1">
-                                {cat.items.map((item, itemIdx) => {
-                                  const ItemIcon = item.icon;
-                                  return (
-                                    <Link
-                                      key={itemIdx}
-                                      to={item.path}
-                                      onClick={() => setMegaMenuOpen(false)}
-                                      className="group block p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 border border-transparent hover:border-slate-200 dark:hover:border-white/10 transition-all duration-150"
-                                    >
-                                      <div className="flex items-start gap-2.5">
-                                        <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${item.color} mt-0.5`}>
-                                          <ItemIcon size={13} />
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                          <div className="flex items-center gap-1.5 flex-wrap">
-                                            <p className="text-[11px] font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors leading-snug">
-                                              <T>{item.name}</T>
-                                            </p>
-                                            {item.badge && (
-                                              <span className={`px-1.5 py-0.2 rounded text-[8px] font-black uppercase tracking-wider ${item.badgeColor || 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'}`}>
-                                                {item.badge}
-                                              </span>
-                                            )}
-                                          </div>
-                                          <p className="text-[9.5px] text-slate-500 dark:text-white/40 group-hover:text-slate-700 dark:group-hover:text-white/60 transition-colors line-clamp-1 leading-tight mt-0.5">
-                                            <T>{item.desc}</T>
-                                          </p>
-                                        </div>
-                                      </div>
-                                    </Link>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-
-                        {/* Bottom Quick Strip inside Mega-Menu */}
-                        <div className="mt-5 pt-4 border-t border-slate-200 dark:border-white/10 flex items-center justify-between text-xs text-slate-500 dark:text-white/50">
-                          <span className="text-[11px]">
-                            🌾 Need agricultural assistance? <strong className="text-emerald-600 dark:text-emerald-400">Ask the AI Chatbot</strong> in the bottom right corner.
-                          </span>
-                          <button
-                            onClick={() => {
-                              setMegaMenuOpen(false);
-                              setCommandPaletteOpen(true);
-                            }}
-                            className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 flex items-center gap-1 uppercase tracking-wider"
-                          >
-                            Open Fast Finder <ArrowRight size={12} />
-                          </button>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
                 </div>
 
               </div>
@@ -416,16 +368,28 @@ const Navbar = () => {
                 <LanguageSwitcher compact />
               </div>
 
-              {/* Download Mobile APK Button */}
-              <Link
-                to="/download"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-bold text-xs transition-all hover:scale-105"
-                title="Download Kisan Vision Mobile APK"
-              >
-                <Smartphone size={13} className="animate-pulse" />
-                <span>App</span>
-                <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-500/20 font-mono">APK</span>
-              </Link>
+              {/* In-App Update on Mobile APK / Download APK on Web */}
+              {Capacitor.isNativePlatform() ? (
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('kisan_check_app_update', { detail: { forceShow: true } }))}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-bold text-xs transition-all hover:scale-105 cursor-pointer"
+                  title="Check for In-App Update"
+                >
+                  <ArrowUpCircle size={13} className="animate-pulse" />
+                  <span>Update</span>
+                </button>
+              ) : (
+                <Link
+                  to="/download"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-bold text-xs transition-all hover:scale-105"
+                  title="Download Kisan Vision Mobile APK"
+                >
+                  <Smartphone size={13} className="animate-pulse" />
+                  <span>App</span>
+                  <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-500/20 font-mono">APK</span>
+                </Link>
+              )}
 
               {/* Server Connection Config */}
               <button
@@ -485,6 +449,112 @@ const Navbar = () => {
           </div>
         </div>
       </nav>
+
+      {/* ═══ CENTERED STYLE 3 PHOTO-RICH SERVICES LAUNCHER ═══ */}
+      <AnimatePresence>
+        {megaMenuOpen && (
+          <div className="fixed inset-0 z-[150] flex items-start justify-center pt-20 pb-6 px-4 sm:px-6 overscroll-none">
+            <div
+              className="fixed inset-0 bg-[#040812]/85 backdrop-blur-md"
+              onClick={() => setMegaMenuOpen(false)}
+            />
+            <motion.div
+              ref={servicesOverlayRef}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6 }}
+              transition={{ duration: 0.16 }}
+              className="relative z-10 w-full max-w-5xl max-h-[calc(100vh-6.5rem)] flex flex-col bg-[#080E1C] border border-white/15 rounded-3xl p-5 sm:p-6 shadow-2xl"
+            >
+              {/* Top Filter & Search Header */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-white/10 shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5 bg-[#0F172A] p-1 rounded-2xl border border-white/10">
+                  {SERVICE_ROLE_TABS.map((tab) => (
+                    <button
+                      key={tab.id}
+                      onClick={() => {
+                        setServiceRole(tab.id);
+                        setServiceQuery('');
+                      }}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        serviceRole === tab.id
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                          : 'text-slate-400 hover:text-white border border-transparent'
+                      }`}
+                    >
+                      <T>{tab.label}</T>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-2.5 flex-1 sm:flex-initial justify-end">
+                  <div className="relative w-52 sm:w-56">
+                    <Search size={13} className="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={serviceQuery}
+                      onChange={(e) => setServiceQuery(e.target.value)}
+                      placeholder="Filter services..."
+                      className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-[#0F172A] border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
+                    />
+                  </div>
+                  <Link
+                    to="/pmfby-claim"
+                    onClick={() => setMegaMenuOpen(false)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-[11px] font-bold transition shrink-0"
+                  >
+                    <ShieldAlert size={13} />
+                    <span>72H Crop Loss</span>
+                  </Link>
+                  <button
+                    onClick={() => setMegaMenuOpen(false)}
+                    aria-label="Close services"
+                    className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white border border-white/10 cursor-pointer"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Dedicated Scroll Wrapper + Unconstrained Grid so Cards NEVER Clip Buttons */}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1.5 py-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
+                  {SERVICES_CATALOG.filter((s) => {
+                    if (serviceQuery.trim()) {
+                      const q = serviceQuery.toLowerCase();
+                      return `${s.name} ${s.desc} ${s.badge}`.toLowerCase().includes(q);
+                    }
+                    return s.role === serviceRole;
+                  }).map((service) => (
+                    <ServicePhotoCard
+                      key={service.id}
+                      service={service}
+                      compact
+                      onSelect={() => setMegaMenuOpen(false)}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Bottom Quick Strip */}
+              <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-white/50 shrink-0">
+                <span className="text-[11px]">
+                  Press <kbd className="px-1.5 py-0.5 bg-white/10 border border-white/10 rounded text-white/80 font-mono">Ctrl+K</kbd> anytime for instant search
+                </span>
+                <button
+                  onClick={() => {
+                    setMegaMenuOpen(false);
+                    setCommandPaletteOpen(true);
+                  }}
+                  className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 uppercase tracking-wider cursor-pointer"
+                >
+                  Open Fast Finder <ArrowRight size={12} />
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* ═══ MOBILE OVERLAY DRAWER ═══ */}
       <AnimatePresence>
@@ -589,6 +659,17 @@ const Navbar = () => {
               <div className="flex items-center justify-between">
                 <LanguageSwitcher />
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      window.dispatchEvent(new CustomEvent('kisan_check_app_update', { detail: { forceShow: true } }));
+                    }}
+                    className="w-9 h-9 flex items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 shadow-sm"
+                    title="Check In-App Update"
+                  >
+                    <ArrowUpCircle size={15} />
+                  </button>
                   <button
                     onClick={() => {
                       setMobileOpen(false);

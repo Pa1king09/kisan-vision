@@ -40,7 +40,7 @@ const MARKET_DATA = {
 
 const DEFAULT_DATA = { yield: [10, 20], price: [2000, 4000], cost: 15000, unit: 'quintal' };
 
-const ProfitEstimationCard = ({ crop, confidence }) => {
+const ProfitEstimationCard = ({ crop, confidence, liveMandi = null, farmAreaAcres = 1, resolvedLocation = null }) => {
     const [animated, setAnimated] = useState(false);
 
     useEffect(() => {
@@ -52,10 +52,13 @@ const ProfitEstimationCard = ({ crop, confidence }) => {
     const data = MARKET_DATA[safeCrop] || DEFAULT_DATA;
     const safeYield = Array.isArray(data?.yield) ? data.yield : [10, 20];
     const safePrice = Array.isArray(data?.price) ? data.price : [2000, 4000];
-    const safeCost = Number(data?.cost) || 15000;
-    const avgYield = Math.round((safeYield[0] + safeYield[1]) / 2);
-    const avgPrice = Math.round((safePrice[0] + safePrice[1]) / 2);
-    const grossRevenue = avgYield * avgPrice;
+    const acres = Math.max(0.25, Number(farmAreaAcres) || 1);
+    const safeCostPerAcre = Number(data?.cost) || 15000;
+    const avgYieldPerAcre = Math.round((safeYield[0] + safeYield[1]) / 2);
+    const avgPrice = liveMandi?.modal_price_qtl ? Math.round(Number(liveMandi.modal_price_qtl)) : Math.round((safePrice[0] + safePrice[1]) / 2);
+    const avgYield = Math.round(avgYieldPerAcre * acres * 10) / 10;
+    const safeCost = Math.round(safeCostPerAcre * acres);
+    const grossRevenue = Math.round(avgYield * avgPrice);
     const estimatedProfit = grossRevenue - safeCost;
     const roi = safeCost > 0 ? ((estimatedProfit / safeCost) * 100).toFixed(0) : '0';
 
@@ -71,8 +74,12 @@ const ProfitEstimationCard = ({ crop, confidence }) => {
                     <IndianRupee size={20} className="text-emerald-600" />
                 </div>
                 <div>
-                    <T as="h3" className="text-lg font-black text-brand-text-primary uppercase tracking-tight">Profit & Yield Estimation</T>
-                    <T as="p" className="text-[10px] font-bold text-brand-text-secondary uppercase tracking-widest">Based on Indian market averages (per acre)</T>
+                    <T as="h3" className="text-lg font-black text-brand-text-primary uppercase tracking-tight">Profit & Yield Estimation ({acres} Acres)</T>
+                    <p className="text-[10px] font-bold text-brand-text-secondary uppercase tracking-widest">
+                        {liveMandi?.modal_price_qtl
+                            ? `Live Mandi Benchmark: ${liveMandi.primary_mandi || resolvedLocation?.district || 'Regional APMC'} (${liveMandi.source_label || 'Regional Feed'})`
+                            : 'Based on Indian market averages'}
+                    </p>
                 </div>
             </div>
 

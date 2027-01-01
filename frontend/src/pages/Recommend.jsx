@@ -123,8 +123,10 @@ const Recommend = () => {
     // ── Location & weather ────────────────────────────────────────────────
     const [locationData, setLocationData] = useState(null);   // { lat, lon, weatherData }
 
-    // ── Soil ─────────────────────────────────────────────────────────────
+    // ── Soil & Season ────────────────────────────────────────────────────
     const [manualSoil,  setManualSoil]  = useState('Loamy');
+    const [selectedSeason, setSelectedSeason] = useState('auto'); // 'auto' | 'Monsoon' | 'Winter' | 'Summer' | 'Post-Monsoon'
+    const [waterSource, setWaterSource] = useState('irrigated'); // 'irrigated' | 'rainfed'
 
     // ── Result ───────────────────────────────────────────────────────────
     const [loading,  setLoading]  = useState(false);
@@ -235,11 +237,23 @@ const Recommend = () => {
         const MIN_OVERLAY_MS = 2500; // minimum time to show the overlay
 
         try {
-            const res = await axios.post(getEndpoint('/recommend'), {
-                location: { lat: locationData.lat, lon: locationData.lon },
+            const payload = {
+                location: {
+                    lat: locationData.lat,
+                    lon: locationData.lon,
+                    district: locationData.district,
+                    state: locationData.state
+                },
                 soil_mode:        'manual',
                 manual_soil_type: manualSoil,
-            }, { timeout: 120000 });
+                season:           selectedSeason,
+                water_source:     waterSource,
+                farm_area_acres:  locationData.farmAreaAcres || 1,
+            };
+            if (locationData?.mode === 'demo' && locationData?.weatherData) {
+                payload.weather_override = locationData.weatherData;
+            }
+            const res = await axios.post(getEndpoint('/recommend'), payload, { timeout: 120000 });
 
             const data = res.data.data;
             setResult(data);
@@ -431,13 +445,73 @@ const Recommend = () => {
                             <div className="shrink-0 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30">
                                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                                 <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase">
-                                    <T>Selected</T>: <T>{manualSoil} Soil</T>
+                                    <T>Selected</T>: <T>{`${manualSoil} Soil`}</T>
                                 </span>
                             </div>
                         </div>
 
                         {/* 6 Photographic Tactile Cards */}
                         <SoilCardSelector selectedSoil={manualSoil} onSelectSoil={setManualSoil} />
+
+                        {/* Season Selector (Kharif / Rabi / Zaid / Auto) */}
+                        <div className="mt-5 pt-5 border-t border-brand-border/60">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                                <span className="text-xs font-black text-brand-text-primary uppercase tracking-wider">
+                                    🌦️ <T>Growing Season</T>
+                                </span>
+                                <span className="text-[11px] text-brand-text-secondary">
+                                    <T>Select season to plan Kharif, Rabi, or Summer crops</T>
+                                </span>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                {[
+                                    { id: 'auto', label: 'Auto (Current Weather)' },
+                                    { id: 'Monsoon', label: 'Kharif (Monsoon)' },
+                                    { id: 'Winter', label: 'Rabi (Winter)' },
+                                    { id: 'Summer', label: 'Zaid (Summer)' },
+                                    { id: 'Post-Monsoon', label: 'Post-Monsoon' },
+                                ].map((s) => (
+                                    <button
+                                        key={s.id}
+                                        type="button"
+                                        onClick={() => setSelectedSeason(s.id)}
+                                        className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                                            selectedSeason === s.id
+                                                ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm font-black'
+                                                : 'bg-brand-surface-inset border-brand-border text-brand-text-secondary hover:text-brand-text-primary'
+                                        }`}
+                                    >
+                                        <T>{s.label}</T>
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Water Source Selector */}
+                            <div className="mt-4 pt-4 border-t border-brand-border/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <span className="text-xs font-black text-brand-text-primary uppercase tracking-wider">
+                                    💧 <T>Water & Irrigation Availability</T>
+                                </span>
+                                <div className="flex flex-wrap gap-2">
+                                    {[
+                                        { id: 'irrigated', label: 'Borewell / Canal Irrigated' },
+                                        { id: 'rainfed', label: 'Rainfed Only (No Borewell)' },
+                                    ].map((w) => (
+                                        <button
+                                            key={w.id}
+                                            type="button"
+                                            onClick={() => setWaterSource(w.id)}
+                                            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                                                waterSource === w.id
+                                                    ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-sm font-black'
+                                                    : 'bg-brand-surface-inset border-brand-border text-brand-text-secondary hover:text-brand-text-primary'
+                                            }`}
+                                        >
+                                            <T>{w.label}</T>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
 
                         {/* Weather snapshot (if location selected) */}
                         {locationData?.weatherData && (
@@ -499,6 +573,7 @@ const Recommend = () => {
                                         onClick={async () => {
                                             setLocationData({ lat: preset.lat, lon: preset.lon, weatherData: preset.weather, mode: 'demo' });
                                             setManualSoil(preset.soil);
+                                            setSelectedSeason(preset.weather.season || 'auto');
                                             const transLabel = await translateText(preset.label, language);
                                             const transCity = await translateText(preset.weather.location.city, language);
                                             toast(`🎬 ${transLabel} — ${transCity}`, { icon: '✨' });
@@ -542,6 +617,56 @@ const Recommend = () => {
                                 season={season} 
                                 result={result} 
                             />
+
+                            {/* Live Regional APMC & Ginning/Mill Price Strip */}
+                            {Array.isArray(result?.live_market_prices) && result.live_market_prices.length > 0 && (
+                                <div className="mb-8 rounded-3xl border border-emerald-500/25 bg-brand-surface-elevated p-5 sm:p-6 shadow-premium">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                        <div>
+                                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">
+                                                📈 Real-Time Local Market & Buyer Rates ({result.resolved_location?.district || 'Regional'}, {result.resolved_location?.state || 'India'})
+                                            </p>
+                                            <h3 className="text-base font-black text-brand-text-primary mt-0.5">
+                                                Today&apos;s APMC Mandi &amp; Private Factory / Ginning Rates for Top 3 Crops
+                                            </h3>
+                                        </div>
+                                        <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase border ${
+                                            result.live_market_prices[0]?.is_live_govt
+                                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                                                : 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                                        }`}>
+                                            {result.live_market_prices[0]?.source_label || 'Regional Mandi Feed'}
+                                        </span>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        {result.live_market_prices.map((m, idx) => (
+                                            <div key={m.crop} className="rounded-2xl bg-brand-surface border border-brand-border p-4 flex flex-col justify-between gap-2">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div>
+                                                        <span className="text-[10px] font-black text-emerald-400 uppercase">#{idx + 1} Match</span>
+                                                        <h4 className="text-sm font-black text-brand-text-primary">{m.crop}</h4>
+                                                        <p className="text-[11px] text-brand-text-secondary">{m.primary_mandi || `${result.resolved_location?.district} APMC`}</p>
+                                                    </div>
+                                                    <div className="text-right">
+                                                        <p className="text-lg font-black text-emerald-400">₹{Number(m.modal_price_qtl || 0).toLocaleString('en-IN')}<span className="text-[10px] text-brand-text-secondary">/qtl</span></p>
+                                                        <p className="text-[11px] font-bold text-amber-300">₹{m.modal_price_kg}/kg</p>
+                                                    </div>
+                                                </div>
+                                                <div className="pt-2 border-t border-brand-border/60 text-[11px] text-brand-text-secondary space-y-1">
+                                                    {m.msp && (
+                                                        <p className="font-bold text-slate-300">Govt MSP: ₹{Number(m.msp).toLocaleString('en-IN')}/qtl</p>
+                                                    )}
+                                                    {m.nearby_private_facilities?.[0] && (
+                                                        <p className="truncate text-cyan-300 font-semibold">
+                                                            🏭 {m.nearby_private_facilities[0].name}: ₹{Number(m.nearby_private_facilities[0].buying_price_qtl).toLocaleString('en-IN')}/qtl
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Quick Action Buttons */}
                             <QuickActions
@@ -603,8 +728,24 @@ const Recommend = () => {
                                                 ) : <CardSkeleton />)}
                                                 {activeTab === 'soil_test' && (soilTestData ? <SoilTestingCard soilTestData={soilTestData} soilType={soilType} /> : <CardSkeleton />)}
                                                 {activeTab === 'soil_improve' && (improvementData ? <SoilImprovementCard improvementData={improvementData} /> : <CardSkeleton />)}
-                                                {activeTab === 'revenue' && <RevenueCard crop={crop} rainfall={rainfallLevel} season={season} />}
-                                                {activeTab === 'profit' && <ProfitEstimationCard crop={crop} confidence={confidence} />}
+                                                {activeTab === 'revenue' && (
+                                                    <RevenueCard
+                                                        crop={crop}
+                                                        rainfall={rainfallLevel}
+                                                        season={season}
+                                                        defaultAcres={result?.farm_area_acres || locationData?.farmAreaAcres || 1}
+                                                        resolvedLocation={result?.resolved_location}
+                                                    />
+                                                )}
+                                                {activeTab === 'profit' && (
+                                                    <ProfitEstimationCard
+                                                        crop={crop}
+                                                        confidence={confidence}
+                                                        liveMandi={result?.live_market_prices?.[0]}
+                                                        farmAreaAcres={result?.farm_area_acres || locationData?.farmAreaAcres || 1}
+                                                        resolvedLocation={result?.resolved_location}
+                                                    />
+                                                )}
                                                 {activeTab === 'timeline' && <GrowingTimeline crop={crop} />}
                                                 {activeTab === 'feasibility' && (feasibilityData ? <FeasibilityCard reportData={feasibilityData} cropName={crop} /> : <CardSkeleton />)}
                                                 {activeTab === 'schemes' && (schemesData ? <GovernmentSchemesCard schemesData={schemesData} cropName={crop} /> : <CardSkeleton />)}

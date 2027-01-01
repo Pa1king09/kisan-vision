@@ -69,12 +69,17 @@ const calendarRouter = require('./routes/calendar');
 const loanEligibilityRouter = require('./routes/loanEligibility');
 const yieldForecastRouter = require('./routes/yieldForecast');
 const forumRouter = require('./routes/forum');
-const satelliteRouter = require('./routes/satellite');
 const marketplaceRouter = require('./routes/marketplace');
 const equipmentRouter = require('./routes/equipment');
 const zbnfRouter = require('./routes/zbnf');
 const pmfbyRouter = require('./routes/pmfby');
 const landLeaseRouter = require('./routes/landLease');
+const livestockRouter = require('./routes/livestock');
+const freshMandiRouter = require('./routes/freshMandi');
+const herbsRouter = require('./routes/herbs');
+const hardwareRouter = require('./routes/hardware');
+const satelliteRouter = require('./routes/satellite');
+const translateRouter = require('./routes/translate');
 
 app.use('/api', recommendRouter);
 app.use('/api', riskRouter);
@@ -97,12 +102,17 @@ app.use('/api', calendarRouter);
 app.use('/api', loanEligibilityRouter);
 app.use('/api', yieldForecastRouter);
 app.use('/api', forumRouter);
-app.use('/api', satelliteRouter);
 app.use('/api', marketplaceRouter);
 app.use('/api', equipmentRouter);
 app.use('/api', zbnfRouter);
 app.use('/api', pmfbyRouter);
 app.use('/api', landLeaseRouter);
+app.use('/api', livestockRouter);
+app.use('/api', freshMandiRouter);
+app.use('/api', herbsRouter);
+app.use('/api', hardwareRouter);
+app.use('/api', satelliteRouter);
+app.use('/api', translateRouter);
 
 // Direct APK Downloads & Hosting
 const path = require('path');

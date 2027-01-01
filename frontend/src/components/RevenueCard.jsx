@@ -14,12 +14,18 @@ import { getActiveApiUrl } from '../utils/mobileInit';
 const getApiUrl = () => getActiveApiUrl();
 const API = getApiUrl();
 
-const RevenueCard = ({ crop, rainfall, season }) => {
+const RevenueCard = ({ crop, rainfall, season, defaultAcres = 1, resolvedLocation = null }) => {
     const { t } = useLanguage();
-    const [landArea, setLandArea] = useState(1);
+    const [landArea, setLandArea] = useState(defaultAcres || 1);
     const [soilQuality, setSoilQuality] = useState('Good');
     const [prediction, setPrediction] = useState(null);
     const [loading, setLoading] = useState(false);
+
+    React.useEffect(() => {
+        if (defaultAcres && Number(defaultAcres) > 0) {
+            setLandArea(defaultAcres);
+        }
+    }, [defaultAcres]);
 
     const safeCrop = crop || 'Rice';
     const safeRainfall = rainfall || 'Medium';
@@ -35,7 +41,9 @@ const RevenueCard = ({ crop, rainfall, season }) => {
                 rainfall_level: safeRainfall,
                 season: safeSeason,
                 land_area_acres: Number(landArea) || 1,
-                soil_quality: soilQuality
+                soil_quality: soilQuality,
+                state: resolvedLocation?.state || 'Telangana',
+                district: resolvedLocation?.district || 'Warangal'
             });
             setPrediction(response.data.data);
             toast.success(t('Revenue analysis complete!') || 'Revenue analysis complete!');

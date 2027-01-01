@@ -1829,6 +1829,181 @@ const DISEASE_DATABASE = {
       organic_sprays: ['Panchagavya (3%) foliar spray bi-weekly'],
       cultural_practices: ['Provide adequate staking and avoid waterlogging']
     }
+  },
+
+  'Groundnut___Leaf_spot': {
+    crop: 'Groundnut',
+    disease: 'Tikka Disease (Early & Late Leaf Spot)',
+    scientific_name: 'Cercospora arachidicola / Phaeoisariopsis personata',
+    severity: 'High',
+    symptoms: [
+      'Circular dark brown to black necrotic spots on upper and lower leaf surfaces',
+      'Yellow halo around early leaf spots; severe premature leaf drop reducing pod filling'
+    ],
+    causes: ['Warm humid weather (25-30°C) with prolonged leaf wetness and crop debris carryover.'],
+    chemical_management: {
+      registered_products: [
+        { name: 'Carbendazim 50% WP + Mancozeb 75% WP', dosage: '1.0 g + 2.0 g per L water', timing: 'At first appearance and repeat after 15 days' },
+        { name: 'Chlorothalonil 75% WP', dosage: '2.0 g/L water', timing: 'Protective spray at 35 and 50 DAS' }
+      ],
+      label_instructions: 'Cover lower leaf surfaces thoroughly.',
+      safety_precautions: ['Observe 14-day PHI before lifting pods.']
+    },
+    biological_management: {
+      biocontrol_agents: [{ agent: 'Trichoderma viride', application: 'Seed treatment @ 4 g/kg seed' }],
+      organic_sprays: ['Neem seed kernel extract (NSKE 5%) or Neem oil @ 3 ml/L'],
+      cultural_practices: ['Rotate groundnut with sorghum or pearl millet; burn infected haulms']
+    }
+  },
+
+  'Sugarcane___Leaf_spot': {
+    crop: 'Sugarcane',
+    disease: 'Red Rot / Ring & Eye Spot',
+    scientific_name: 'Colletotrichum falcatum / Bipolaris sacchari',
+    severity: 'Critical',
+    symptoms: [
+      'Elongated dark reddish-brown lesions along leaf midrib and blade',
+      'Drying of 3rd and 4th top leaves from margins inward; alcoholic smell inside split stalk'
+    ],
+    causes: ['Infected seed setts, waterlogging, and rainy season spread.'],
+    chemical_management: {
+      registered_products: [
+        { name: 'Carbendazim 50% WP', dosage: '2.0 g/L water', timing: 'Sett dip for 15 minutes before planting & foliar spray' },
+        { name: 'Mancozeb 75% WP', dosage: '2.5 g/L water', timing: 'Foliar blight/eye spot spray' }
+      ],
+      label_instructions: 'Rogue out affected clumps immediately.',
+      safety_precautions: ['Do not use setts from infected fields.']
+    },
+    biological_management: {
+      biocontrol_agents: [{ agent: 'Trichoderma harzianum', application: 'Apply @ 2 kg/acre mixed with 200 kg FYM' }],
+      organic_sprays: ['Pseudomonas fluorescens @ 5 g/L foliar & soil drench'],
+      cultural_practices: ['Use disease-free nursery setts; maintain field drainage']
+    }
+  },
+
+  'Mango___Leaf_spot': {
+    crop: 'Mango',
+    disease: 'Mango Anthracnose / Bacterial Black Spot',
+    scientific_name: 'Colletotrichum gloeosporioides',
+    severity: 'High',
+    symptoms: [
+      'Irregular dark brown to black necrotic patches on tender leaves and panicles',
+      'Shot-hole appearance in older spots and blossom blight during humid flowering'
+    ],
+    causes: ['High humidity, morning dew, and unseasonal rain during flushing/flowering.'],
+    chemical_management: {
+      registered_products: [
+        { name: 'Carbendazim 50% WP', dosage: '1.0 g/L water', timing: 'At new flush and pre-bloom stage' },
+        { name: 'Copper Oxychloride 50% WP', dosage: '3.0 g/L water', timing: 'Post-monsoon canopy shield' }
+      ],
+      label_instructions: 'Spray thoroughly on panicles and young leaves.',
+      safety_precautions: ['Observe 15-day PHI before fruit harvest.']
+    },
+    biological_management: {
+      biocontrol_agents: [{ agent: 'Bacillus subtilis', application: 'Foliar spray @ 5 ml/L' }],
+      organic_sprays: ['Bordeaux mixture (1%) before monsoon onset'],
+      cultural_practices: ['Prune overcrowded branches for sunlight and airflow']
+    }
+  },
+
+  'Banana___Leaf_spot': {
+    crop: 'Banana',
+    disease: 'Sigatoka Leaf Spot',
+    scientific_name: 'Mycosphaerella musicola',
+    severity: 'High',
+    symptoms: [
+      'Pale yellow streaks along leaf veins turning into rusty brown-black necrotic patches with yellow halos',
+      'Premature drying of leaves leading to smaller bunches'
+    ],
+    causes: ['High humidity, poor field drainage, and dense sucker growth.'],
+    chemical_management: {
+      registered_products: [
+        { name: 'Propiconazole 25% EC', dosage: '1.0 ml/L water + sticking agent', timing: 'Spray at 25-day intervals during rainy season' },
+        { name: 'Mancozeb 75% WP', dosage: '2.5 g/L water', timing: 'Protective spray on young leaves' }
+      ],
+      label_instructions: 'Always add a non-ionic spreader/sticker on waxy banana leaves.',
+      safety_precautions: ['Maintain 21-day PHI.']
+    },
+    biological_management: {
+      biocontrol_agents: [{ agent: 'Pseudomonas fluorescens', application: 'Foliar spray @ 5 g/L' }],
+      organic_sprays: ['Mineral oil (1%) + Copper Oxychloride @ 2 g/L'],
+      cultural_practices: ['De-leaf and burn severely dried lower leaves; remove excess suckers']
+    }
+  },
+
+  'Onion___Leaf_spot': {
+    crop: 'Onion',
+    disease: 'Purple Blotch / Stemphylium Blight',
+    scientific_name: 'Alternaria porri',
+    severity: 'High',
+    symptoms: [
+      'Small water-soaked whitish lesions turning purplish-brown with concentric rings on tubular leaves',
+      'Tip dieback and lodging of leaves'
+    ],
+    causes: ['Warm humid nights (21-30°C) and thrips feeding wounds.'],
+    chemical_management: {
+      registered_products: [
+        { name: 'Mancozeb 75% WP', dosage: '2.5 g/L water + sticker', timing: 'Start at 30 days after transplanting' },
+        { name: 'Tebuconazole 25.9% EC', dosage: '1.0 ml/L water', timing: 'Curative spray if purple lesions spread' }
+      ],
+      label_instructions: 'Mix spreader-sticker for waxy onion foliage.',
+      safety_precautions: ['Observe 14-day PHI.']
+    },
+    biological_management: {
+      biocontrol_agents: [{ agent: 'Trichoderma viride', application: 'Soil drench @ 5 g/L' }],
+      organic_sprays: ['Neem oil @ 3 ml/L to control vector thrips'],
+      cultural_practices: ['Ensure well-drained raised beds and 3-year crop rotation']
+    }
+  },
+
+  'Brinjal___Leaf_spot': {
+    crop: 'Brinjal',
+    disease: 'Phomopsis Blight / Cercospora Leaf Spot',
+    scientific_name: 'Phomopsis vexans',
+    severity: 'High',
+    symptoms: [
+      'Circular grey-to-brown spots with lighter centers and black pycnidia dots on leaves',
+      'Sunken pale brown rot lesions on brinjal fruits'
+    ],
+    causes: ['Warm wet weather and infected seed/crop debris.'],
+    chemical_management: {
+      registered_products: [
+        { name: 'Carbendazim 50% WP', dosage: '1.0 g/L water', timing: 'At early leaf spotting' },
+        { name: 'Mancozeb 75% WP', dosage: '2.5 g/L water', timing: '10-day protective interval' }
+      ],
+      label_instructions: 'Spray lower canopy thoroughly.',
+      safety_precautions: ['Observe 7-day PHI before picking brinjals.']
+    },
+    biological_management: {
+      biocontrol_agents: [{ agent: 'Trichoderma viride', application: 'Seed treatment @ 4 g/kg' }],
+      organic_sprays: ['Copper Oxychloride 50% WP @ 2.5 g/L'],
+      cultural_practices: ['Remove infected fruits and adopt 3-year non-solanaceous rotation']
+    }
+  },
+
+  'Mustard___Leaf_spot': {
+    crop: 'Mustard',
+    disease: 'Alternaria Blight (Black Spot)',
+    scientific_name: 'Alternaria brassicae',
+    severity: 'High',
+    symptoms: [
+      'Dark brown to black concentric target-board spots on lower leaves, stems, and pods',
+      'Premature pod shattering and shriveled seeds'
+    ],
+    causes: ['Cool humid foggy winter weather and dense planting.'],
+    chemical_management: {
+      registered_products: [
+        { name: 'Mancozeb 75% WP', dosage: '2.5 g/L water', timing: 'At 45 and 60 DAS' },
+        { name: 'Iprodione 50% WP', dosage: '2.0 g/L water', timing: 'At pod formation if severe' }
+      ],
+      label_instructions: 'Spray early before pod infection begins.',
+      safety_precautions: ['Observe 14-day PHI.']
+    },
+    biological_management: {
+      biocontrol_agents: [{ agent: 'Trichoderma harzianum', application: 'Seed treatment @ 5 g/kg' }],
+      organic_sprays: ['Garlic bulb extract (2%) foliar spray'],
+      cultural_practices: ['Timely sowing (mid-October) and proper spacing']
+    }
   }
 };
 
@@ -1880,12 +2055,24 @@ const DEFAULT_KNOWLEDGE = {
  * Helper to fetch complete agronomic data for any class
  */
 function getDiseaseDetails(className) {
+  if (!className) return { ...DEFAULT_KNOWLEDGE };
   const match = DISEASE_DATABASE[className];
   if (match) {
     return {
       ...match,
       expert_consultation: DEFAULT_KNOWLEDGE.expert_consultation
     };
+  }
+  const low = className.toLowerCase();
+  for (const key of Object.keys(DISEASE_DATABASE)) {
+    const kLow = key.toLowerCase();
+    const cropPrefix = low.split('___')[0];
+    if (cropPrefix && kLow.startsWith(cropPrefix + '___') && !kLow.endsWith('healthy')) {
+      return {
+        ...DISEASE_DATABASE[key],
+        expert_consultation: DEFAULT_KNOWLEDGE.expert_consultation
+      };
+    }
   }
   return {
     ...DEFAULT_KNOWLEDGE

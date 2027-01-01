@@ -70,7 +70,7 @@ export const DarkFooter = () => (
             </div>
             <span className="text-base font-display font-bold text-brand-text-primary">Kisan<span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-emerald-400">Vision</span></span>
           </Link>
-          <p className="text-brand-text-secondary text-xs leading-relaxed max-w-xs">AI-powered agricultural intelligence platform. Satellite data meets machine learning.</p>
+          <p className="text-brand-text-secondary text-xs leading-relaxed max-w-xs">Explainable AI agricultural platform. Crop diagnostics, soil analytics & rural FinTech.</p>
         </div>
         <div className="space-y-3">
           <h4 className="text-[10px] font-mono text-brand-text-muted tracking-[0.2em]">PLATFORM</h4>
@@ -81,19 +81,19 @@ export const DarkFooter = () => (
           </ul>
         </div>
         <div className="space-y-3">
-          <h4 className="text-[10px] font-mono text-brand-text-muted tracking-[0.2em]">STACK</h4>
+          <h4 className="text-[10px] font-mono text-brand-text-muted tracking-[0.2em]">FARMER TOOLS</h4>
           <ul className="space-y-2 text-xs text-brand-text-secondary">
-            <li>XGBoost · SHAP</li>
-            <li>React · Vite</li>
-            <li>MongoDB Atlas</li>
-            <li>Render · Vercel</li>
+            <li><Link to="/disease-detection" className="hover:text-emerald-500 transition-colors">Crop Disease Doctor</Link></li>
+            <li><Link to="/fresh-mandi" className="hover:text-emerald-500 transition-colors">Live Mandi Prices</Link></li>
+            <li><Link to="/satellite-mapping" className="hover:text-emerald-500 transition-colors">Satellite Farm Map</Link></li>
+            <li><Link to="/pashu-care" className="hover:text-emerald-500 transition-colors">Dairy & Cattle Care</Link></li>
           </ul>
         </div>
         <div className="space-y-3">
-          <h4 className="text-[10px] font-mono text-brand-text-muted tracking-[0.2em]">SECURITY</h4>
-          <p className="text-brand-text-secondary text-xs leading-relaxed">End-to-end encrypted data pipelines.</p>
-          <div className="flex items-center gap-1.5 text-emerald-500 dark:text-emerald-400/50 text-[9px] font-mono">
-            <Shield size={10} /> TLS 1.3
+          <h4 className="text-[10px] font-mono text-brand-text-muted tracking-[0.2em]">PRIVACY & TRUST</h4>
+          <p className="text-brand-text-secondary text-xs leading-relaxed">Protected farmer records &amp; secure advisory tools.</p>
+          <div className="flex items-center gap-1.5 text-emerald-500 dark:text-emerald-400/70 text-[10px] font-semibold">
+            <Shield size={11} /> 22 Indian Languages
           </div>
         </div>
       </div>

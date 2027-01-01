@@ -5,10 +5,10 @@ import T from '../T';
 
 /* ─── AI Decision Pipeline — Animated Neural Flow ─── */
 const PIPELINE = [
-  { id: 'sat', label: 'Satellite Data', sub: 'NDVI · Coordinates · Imagery', icon: '◎', glow: 'from-cyan-500 to-blue-500' },
+  { id: 'vision', label: 'Leaf & Field Input', sub: 'Camera · HSV Guard · GPS', icon: '◎', glow: 'from-cyan-500 to-blue-500' },
   { id: 'climate', label: 'Climate Analysis', sub: 'Temperature · Humidity · Rainfall', icon: '◈', glow: 'from-sky-500 to-cyan-500' },
   { id: 'soil', label: 'Soil Intelligence', sub: 'NPK · pH · Micronutrients', icon: '◆', glow: 'from-amber-500 to-orange-500' },
-  { id: 'ai', label: 'AI Processing', sub: 'XGBoost · SHAP · Neural Nets', icon: '⬡', glow: 'from-emerald-500 to-teal-500' },
+  { id: 'ai', label: 'AI Processing', sub: 'Climate · Soil · Market Fit', icon: '⬡', glow: 'from-emerald-500 to-teal-500' },
   { id: 'crop', label: 'Crop Prediction', sub: 'Match · Confidence · Ranking', icon: '◉', glow: 'from-emerald-400 to-green-500' },
   { id: 'yield', label: 'Yield Optimization', sub: 'Revenue · Cost · Schedule', icon: '✦', glow: 'from-teal-500 to-emerald-500' },
 ];

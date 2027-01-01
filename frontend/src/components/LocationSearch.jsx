@@ -3,6 +3,7 @@ import T, { TD } from './T';
 import axios from 'axios';
 import { MapPin, Search, Loader2, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getActiveApiUrl } from '../utils/mobileInit';
 
 const LocationSearch = ({ onSelect, placeholder = "Search for location (e.g. Hyderabad)" }) => {
     const [query, setQuery] = useState('');
@@ -36,15 +37,20 @@ const LocationSearch = ({ onSelect, placeholder = "Search for location (e.g. Hyd
 
         setIsLoading(true);
         try {
-            const response = await axios.get(
-                `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&addressdetails=1&limit=5&countrycodes=in`,
-                {
-                    headers: {
-                        'User-Agent': 'AGRO.XAI/1.0 (crop recommendation app)'
-                    }
-                }
-            );
-            setSuggestions(response.data);
+            const apiUrl = getActiveApiUrl();
+            let results = [];
+            try {
+                const res = await axios.get(`${apiUrl}/geocode-search`, { params: { q: searchQuery }, timeout: 6000 });
+                results = Array.isArray(res.data) ? res.data : [];
+            } catch {
+                // Direct Nominatim fallback without forbidden browser User-Agent header
+                const response = await axios.get(
+                    `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&addressdetails=1&limit=5&countrycodes=in`,
+                    { timeout: 6000 }
+                );
+                results = Array.isArray(response.data) ? response.data : [];
+            }
+            setSuggestions(results);
             setIsOpen(true);
         } catch (error) {
             console.error('Error fetching suggestions:', error);

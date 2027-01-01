@@ -1,5 +1,6 @@
 import React from 'react';
 import CommandCenterHero from '../components/home/HeroSection';
+import ServicesGallery from '../components/home/ServicesGallery';
 import IntelligenceStream from '../components/home/IntelligenceStream';
 import BentoGridShowcase from '../components/home/BentoGridShowcase';
 import AIPipeline from '../components/home/AIPipeline';
@@ -18,6 +19,7 @@ const Home = () => {
 
       {/* Cinematic Sections */}
       <CommandCenterHero />
+      <ServicesGallery />
       <IntelligenceStream />
       <BentoGridShowcase />
       <AIPipeline />

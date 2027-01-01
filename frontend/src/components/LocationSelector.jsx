@@ -3,12 +3,14 @@ import T, { TD } from './T';
 import useTranslate, { useTranslated } from '../hooks/useTranslate';
 import { useLanguage } from '../context/LanguageContext';
 import axios from 'axios';
-import { MapPin, Navigation, Loader2, AlertCircle, Droplets, CloudRain, RefreshCw, Edit3 } from 'lucide-react';
+import { MapPin, Navigation, Loader2, AlertCircle, Droplets, CloudRain, RefreshCw, Edit3, Satellite } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
 import LocationSearch from './LocationSearch';
+import SatelliteFarmPicker from './SatelliteFarmPicker';
 
 import { getActiveApiUrl } from '../utils/mobileInit';
+import { getAccuratePosition } from '../utils/gpsService';
 
 const LocationSelector = ({ onLocationSelect, loading }) => {
     const { t } = useLanguage();
@@ -36,13 +38,34 @@ const LocationSelector = ({ onLocationSelect, loading }) => {
     const [error, setError] = useState('');
     const [weatherData, setWeatherData] = useState(null);
     const [locationLabel, setLocationLabel] = useState('');
+    const [gpsMeta, setGpsMeta] = useState(null); // { lat, lon, accuracyMeters, isApproximate }
+    const [farmMeta, setFarmMeta] = useState(null); // { acres, hectares, guntas, district, state }
 
     const [searchParams] = useSearchParams();
     const hasAutoLoaded = React.useRef(false);
 
     useEffect(() => {
+        const latParam = parseFloat(searchParams.get('lat'));
+        const lonParam = parseFloat(searchParams.get('lon'));
+        const acresParam = parseFloat(searchParams.get('acres'));
         const districtParam = searchParams.get('district');
         const stateParam = searchParams.get('state');
+
+        if (Number.isFinite(latParam) && Number.isFinite(lonParam) && !hasAutoLoaded.current) {
+            hasAutoLoaded.current = true;
+            setLocationMode('satellite');
+            setSelectedCoords({ lat: latParam, lon: lonParam });
+            const extra = {
+                acres: Number.isFinite(acresParam) && acresParam > 0 ? acresParam : 1,
+                district: districtParam || '',
+                state: stateParam || ''
+            };
+            setFarmMeta(extra);
+            const label = [districtParam, stateParam].filter(Boolean).join(', ') || 'Satellite Farm Plot';
+            fetchAndDisplayWeather(latParam, lonParam, label, extra);
+            return;
+        }
+
         if ((districtParam || stateParam) && !hasAutoLoaded.current) {
             hasAutoLoaded.current = true;
             setLocationMode('manual');
@@ -60,7 +83,7 @@ const LocationSelector = ({ onLocationSelect, loading }) => {
                         const lon = geoRes.data.longitude;
                         const label = `${loc.district || ''}${loc.district && loc.state ? ', ' : ''}${loc.state || ''}`;
                         setSelectedCoords({ lat, lon });
-                        await fetchAndDisplayWeather(lat, lon, label);
+                        await fetchAndDisplayWeather(lat, lon, label, loc);
                     } catch (err) {
                         console.error('Auto location link failed:', err);
                     } finally {
@@ -72,7 +95,7 @@ const LocationSelector = ({ onLocationSelect, loading }) => {
         }
     }, [searchParams]);
 
-    const fetchAndDisplayWeather = async (lat, lon, label = '') => {
+    const fetchAndDisplayWeather = async (lat, lon, label = '', extraMeta = null) => {
         setIsLoading(true);
         setError('');
         try {
@@ -81,10 +104,19 @@ const LocationSelector = ({ onLocationSelect, loading }) => {
             const data = res.data?.data || res.data;
             if (data && data.temperature !== undefined) {
                 setWeatherData(data);
-                const resolvedCity = data.location?.city || label || 'Selected Location';
+                const resolvedCity = extraMeta?.displayName || data.location?.city || label || 'Selected Location';
                 setLocationLabel(resolvedCity);
-                onLocationSelect({ lat, lon, weatherData: data, mode: locationMode });
-                const successMsg = await transProgrammatic('✅ Weather locked!');
+                onLocationSelect({
+                    lat,
+                    lon,
+                    weatherData: data,
+                    mode: locationMode,
+                    district: extraMeta?.district || manualLocation.district || undefined,
+                    state: extraMeta?.state || manualLocation.state || undefined,
+                    farmAreaAcres: extraMeta?.acres || farmMeta?.acres || 1,
+                    boundaryPoints: extraMeta?.boundaryPoints || null
+                });
+                const successMsg = await transProgrammatic('✅ Weather & Farm Location locked!');
                 toast.success(successMsg);
                 setIsLoading(false);
                 return;
@@ -93,30 +125,39 @@ const LocationSelector = ({ onLocationSelect, loading }) => {
             console.warn('[LocationSelector] Backend weather call failed, attempting direct Open-Meteo fallback:', err);
         }
 
-        // Resilient Fallback 1: Direct Open-Meteo Satellite Weather API
+        // Resilient Fallback 1: Direct Open-Meteo Satellite Weather API + BigDataCloud Reverse Geocode
         try {
-            const omRes = await axios.get(
-                `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-                `&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code` +
-                `&daily=precipitation_sum&timezone=auto&forecast_days=1`,
-                { timeout: 8000 }
-            );
+            const [omRes, bdcRes] = await Promise.all([
+                axios.get(
+                    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+                    `&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code` +
+                    `&daily=precipitation_sum&timezone=auto&forecast_days=7`,
+                    { timeout: 8000 }
+                ),
+                axios.get(
+                    `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`,
+                    { timeout: 5000 }
+                ).catch(() => null)
+            ]);
             const d = omRes.data;
             const temp = Math.round(d.current?.temperature_2m ?? 27);
             const hum = Math.round(d.current?.relative_humidity_2m ?? 65);
             const rain = Math.round((d.daily?.precipitation_sum?.[0] ?? d.current?.precipitation ?? 0) * 10) / 10;
+            const b = bdcRes?.data;
+            const bPlace = [b?.locality || b?.city, b?.principalSubdivision].filter(Boolean).join(', ');
+            const resolvedLabel = bPlace || label || `${Number(lat).toFixed(3)}, ${Number(lon).toFixed(3)}`;
             const fallbackData = {
                 temperature: temp,
                 humidity: hum,
                 rainfall: rain,
-                weather_description: 'Auto-detected Satellite Telemetry',
-                climate_zone: (temp > 28 && rain > 150) ? 'tropical' : (temp > 30 && rain < 50) ? 'arid' : temp < 22 ? 'temperate' : 'semi_arid',
-                location: { city: label || 'Field Location', lat, lon }
+                weather_description: 'Auto-detected Open-Meteo Telemetry',
+                climate_zone: (temp < 20) ? 'temperate' : (temp >= 30 && hum < 45 && rain < 2.5) ? 'arid' : (hum >= 75 || rain >= 6) ? 'tropical' : 'semi_arid',
+                location: { city: resolvedLabel, lat, lon }
             };
             setWeatherData(fallbackData);
-            setLocationLabel(label || 'Field Location');
+            setLocationLabel(resolvedLabel);
             onLocationSelect({ lat, lon, weatherData: fallbackData, mode: locationMode });
-            const successMsg = await transProgrammatic('✅ Weather locked (Satellite)!');
+            const successMsg = await transProgrammatic('✅ Weather locked (Live GPS)!');
             toast.success(successMsg);
             setIsLoading(false);
             return;
@@ -142,20 +183,18 @@ const LocationSelector = ({ onLocationSelect, loading }) => {
     };
 
     const handleAutoGPS = async () => {
-        if (!navigator.geolocation) {
-            const errMsg = await transProgrammatic('GPS not supported by browser.');
-            setError(errMsg);
-            return;
-        }
         setIsLoading(true);
-        navigator.geolocation.getCurrentPosition(
-            (pos) => fetchAndDisplayWeather(pos.coords.latitude, pos.coords.longitude, 'GPS Location'),
-            () => {
-                transProgrammatic('GPS Access Denied.').then(setError);
-                setIsLoading(false);
-            },
-            { enableHighAccuracy: true, timeout: 10000 }
-        );
+        setError('');
+        try {
+            const pos = await getAccuratePosition();
+            setGpsMeta(pos);
+            setSelectedCoords({ lat: pos.lat, lon: pos.lon });
+            await fetchAndDisplayWeather(pos.lat, pos.lon, 'GPS Location');
+        } catch (err) {
+            setGpsMeta(null);
+            setError(err.message || 'Unable to detect GPS location.');
+            setIsLoading(false);
+        }
     };
 
     const handleManualSubmit = async () => {
@@ -179,11 +218,11 @@ const LocationSelector = ({ onLocationSelect, loading }) => {
                     lat = geoRes.data.latitude;
                     lon = geoRes.data.longitude;
                 } catch (geoErr) {
-                    // Resilient Nominatim fallback if backend geocode times out
+                    // Resilient Nominatim fallback without forbidden User-Agent header
                     const query = `${manualLocation.district || ''} ${manualLocation.state || ''} India`.trim();
                     const nomRes = await axios.get(
                         `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`,
-                        { timeout: 7000, headers: { 'User-Agent': 'AGRO.XAI/1.0' } }
+                        { timeout: 7000 }
                     );
                     if (nomRes.data && nomRes.data[0]) {
                         lat = parseFloat(nomRes.data[0].lat);
@@ -205,6 +244,7 @@ const LocationSelector = ({ onLocationSelect, loading }) => {
     };
 
     const handleAutocompleteSelect = ({ district, state, lat, lon }) => {
+        setGpsMeta(null);
         setManualLocation({ district, state });
         setSelectedCoords({ lat, lon });
         const label = `${district || ''}${district && state ? ', ' : ''}${state || ''}`;
@@ -219,13 +259,27 @@ const LocationSelector = ({ onLocationSelect, loading }) => {
             e.stopPropagation();
         }
         setWeatherData(null);
+        setGpsMeta(null);
+        setFarmMeta(null);
         setError('');
-        setLocationMode('manual');
+        setLocationMode('satellite');
         setSelectedCoords(null);
         if (onLocationSelect) {
             onLocationSelect(null);
         }
         toast(str.chooseNewLocation || 'Enter new location or select GPS', { icon: '📍' });
+    };
+
+    const handleSatelliteConfirm = async (farmInfo) => {
+        setGpsMeta(farmInfo.gpsAccuracy ? {
+            lat: farmInfo.lat,
+            lon: farmInfo.lon,
+            accuracyMeters: farmInfo.gpsAccuracy,
+            isApproximate: farmInfo.gpsAccuracy > 1500
+        } : null);
+        setFarmMeta(farmInfo);
+        setSelectedCoords({ lat: farmInfo.lat, lon: farmInfo.lon });
+        await fetchAndDisplayWeather(farmInfo.lat, farmInfo.lon, farmInfo.displayName, farmInfo);
     };
 
     return (
@@ -235,18 +289,26 @@ const LocationSelector = ({ onLocationSelect, loading }) => {
                 {t('location.stepTitle')}
             </h3>
 
-            <div className="flex gap-2 mb-6 p-1 bg-brand-surface-inset border border-brand-border rounded-2xl">
+            <div className="flex flex-wrap gap-2 mb-6 p-1 bg-brand-surface-inset border border-brand-border rounded-2xl">
                 <button
                     type="button"
                     onClick={() => { setLocationMode('current'); setWeatherData(null); setError(''); }}
-                    className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 touch-manipulation cursor-pointer ${locationMode === 'current' ? 'bg-brand-surface-elevated text-brand-primary shadow-premium border border-brand-border' : 'text-brand-text-secondary hover:text-brand-primary'}`}
+                    className={`flex-1 min-w-[110px] py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 touch-manipulation cursor-pointer ${locationMode === 'current' ? 'bg-brand-surface-elevated text-brand-primary shadow-premium border border-brand-border' : 'text-brand-text-secondary hover:text-brand-primary'}`}
                 >
                     {t('location.autoGps')}
                 </button>
                 <button
                     type="button"
+                    onClick={() => { setLocationMode('satellite'); setWeatherData(null); setError(''); }}
+                    className={`flex-1 min-w-[130px] py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 touch-manipulation cursor-pointer flex items-center justify-center gap-1.5 ${locationMode === 'satellite' ? 'bg-brand-surface-elevated text-emerald-400 shadow-premium border border-emerald-500/40' : 'text-brand-text-secondary hover:text-emerald-400'}`}
+                >
+                    <Satellite size={13} />
+                    <span>Satellite Farm Map</span>
+                </button>
+                <button
+                    type="button"
                     onClick={() => { setLocationMode('manual'); setWeatherData(null); setError(''); }}
-                    className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 touch-manipulation cursor-pointer ${locationMode === 'manual' ? 'bg-brand-surface-elevated text-brand-primary shadow-premium border border-brand-border' : 'text-brand-text-secondary hover:text-brand-primary'}`}
+                    className={`flex-1 min-w-[110px] py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 touch-manipulation cursor-pointer ${locationMode === 'manual' ? 'bg-brand-surface-elevated text-brand-primary shadow-premium border border-brand-border' : 'text-brand-text-secondary hover:text-brand-primary'}`}
                 >
                     {t('location.manualEntry')}
                 </button>
@@ -264,6 +326,14 @@ const LocationSelector = ({ onLocationSelect, loading }) => {
                             {isLoading ? <Loader2 className="animate-spin" size={16} /> : <Navigation size={16} className="transition-transform group-hover:rotate-12" />}
                             {isLoading ? str.detecting : t('location.detectMyLocation')}
                         </button>
+                    ) : locationMode === 'satellite' ? (
+                        <SatelliteFarmPicker
+                            initialCenter={selectedCoords ? [selectedCoords.lat, selectedCoords.lon] : [17.9689, 79.5941]}
+                            initialZoom={selectedCoords ? 17 : 15}
+                            height="380px"
+                            confirmLabel="Lock Farm & Fetch Weather"
+                            onConfirmFarm={handleSatelliteConfirm}
+                        />
                     ) : (
                         <div className="space-y-5">
                             <div className="space-y-1.5">
@@ -338,10 +408,41 @@ const LocationSelector = ({ onLocationSelect, loading }) => {
                             </button>
                         </div>
 
-                        <p className="text-2xl font-black mb-6 tracking-tight flex items-center gap-2">
+                        <p className="text-2xl font-black mb-2 tracking-tight flex items-center gap-2">
                             <MapPin size={22} className="text-emerald-300 dark:text-brand-primary shrink-0" />
                             <TD value={locationLabel} />
                         </p>
+
+                        {farmMeta?.acres && (
+                            <div className="mb-3 inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-400/20 border border-emerald-300/40 text-xs font-black text-emerald-100">
+                                <span>🛰️ Satellite Farm Plot: {farmMeta.acres} Acres</span>
+                                <span className="opacity-75">({Number((farmMeta.acres * 40).toFixed(1))} Guntas • {Number((farmMeta.acres * 0.4047).toFixed(2))} Ha)</span>
+                            </div>
+                        )}
+
+                        {gpsMeta && (
+                            <div className="mb-4 space-y-2">
+                                <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono">
+                                    <span className="px-2.5 py-1 rounded-lg bg-black/25 border border-white/15">
+                                        {gpsMeta.lat.toFixed(4)}°N, {gpsMeta.lon.toFixed(4)}°E
+                                    </span>
+                                    <span className={`px-2.5 py-1 rounded-lg border font-bold ${
+                                        gpsMeta.isApproximate
+                                            ? 'bg-amber-500/25 border-amber-300/50 text-amber-100'
+                                            : 'bg-emerald-500/25 border-emerald-300/40 text-emerald-100'
+                                    }`}>
+                                        {gpsMeta.isApproximate
+                                            ? `Approx Wi-Fi/IP (±${(gpsMeta.accuracyMeters / 1000).toFixed(1)} km)`
+                                            : `Exact GPS (±${gpsMeta.accuracyMeters} m)`}
+                                    </span>
+                                </div>
+                                {gpsMeta.isApproximate && (
+                                    <p className="text-[11px] text-amber-100 bg-amber-950/50 border border-amber-400/30 rounded-xl px-3 py-2 leading-snug">
+                                        Your browser/PC returned an approximate network location instead of hardware GPS. If the place name above is wrong, click <strong>Change</strong> to type your exact village/district.
+                                    </p>
+                                )}
+                            </div>
+                        )}
                         
                         <div className="flex items-end gap-6">
                             <span className="text-6xl font-black tracking-tighter">{Math.round(weatherData.temperature)}°<span className="text-2xl opacity-40 ml-1">C</span></span>

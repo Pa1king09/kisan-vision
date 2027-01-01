@@ -7,20 +7,20 @@ const {
     getHarvestHorizonForecast
 } = require('../services/agriEconomicsService');
 
-router.post('/revenue-prediction', (req, res) => {
+router.post('/revenue-prediction', async (req, res) => {
     try {
         const { crop, soil_type, rainfall_level, land_area_acres, soil_quality, state = 'Telangana', district = 'Warangal' } = req.body;
         const area = parseFloat(land_area_acres) || 1;
 
+        const liveMandi = await getLiveMandiPrices({ crop, state, district });
         const econ = calculateEconomics({
             crop,
             landAreaAcres: area,
             soilType: soil_type,
             rainfallLevel: rainfall_level,
-            soilQuality: soil_quality
+            soilQuality: soil_quality,
+            liveMarketPrice: liveMandi?.modal_price || null
         });
-
-        const liveMandi = getLiveMandiPrices({ crop, state, district });
         const harvestHorizons = getHarvestHorizonForecast({
             crop,
             totalYield: econ.totalYield,

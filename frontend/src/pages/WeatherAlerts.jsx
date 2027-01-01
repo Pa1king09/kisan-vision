@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getActiveApiUrl } from '../utils/mobileInit';
+import { getAccuratePosition } from '../utils/gpsService';
 
 const CROPS = [
   'Rice (Paddy)', 'Cotton', 'Tomato', 'Wheat', 'Chilli', 'Maize', 'Potato', 'Groundnut', 'Sugarcane'
@@ -91,7 +92,7 @@ export default function WeatherAlerts() {
           humidity: curHum,
           rainfall: curRain,
           windSpeed: curWind,
-          description: 'Live Satellite Telemetry'
+          description: 'Live Meteorological Telemetry'
         },
         alerts: generatedAlerts,
         forecast: (d.daily?.time || []).slice(0, 5).map((t, idx) => ({
@@ -121,23 +122,20 @@ export default function WeatherAlerts() {
     setLoading(false);
   };
 
-  const handleDetectGPS = () => {
-    if (!navigator.geolocation) {
-      toast.error('Geolocation is not supported by your browser.');
-      return;
-    }
+  const handleDetectGPS = async () => {
     toast('Detecting your GPS location...', { icon: '📍' });
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLat(pos.coords.latitude);
-        setLon(pos.coords.longitude);
-        toast.success('Location updated from your GPS!');
-      },
-      (err) => {
-        toast.error('Could not access GPS. Please check location permissions.');
-      },
-      { timeout: 10000 }
-    );
+    try {
+      const pos = await getAccuratePosition();
+      setLat(pos.lat);
+      setLon(pos.lon);
+      if (pos.isApproximate) {
+        toast(`Approximate PC/Wi-Fi location locked (±${(pos.accuracyMeters / 1000).toFixed(1)} km). Use search if needed.`, { icon: '⚠️' });
+      } else {
+        toast.success(`Exact GPS locked (±${pos.accuracyMeters} m)!`);
+      }
+    } catch (err) {
+      toast.error(err.message || 'Could not detect GPS location.');
+    }
   };
 
   const handleSearchCity = async (e) => {
@@ -252,7 +250,7 @@ export default function WeatherAlerts() {
 
         {loading ? (
           <div className="py-20 text-center text-gray-500 text-sm animate-pulse">
-            Fetching satellite-guided agro-weather telemetry and severe warnings...
+            Fetching live agro-weather telemetry and severe warnings...
           </div>
         ) : weatherData && (
           <div className="space-y-6">

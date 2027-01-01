@@ -5,7 +5,7 @@ import T from '../T';
 
 /* ─── Futuristic Command Room — Asymmetric Floating Panels ─── */
 const PANELS = [
-  { title: 'Crop Health Matrix', metrics: [{l:'NDVI Score',v:'0.82'},{l:'Chlorophyll',v:'43 µg/cm²'},{l:'Stress Index',v:'LOW'}], span: 'md:col-span-2 md:row-span-2', accent: 'emerald' },
+  { title: 'Smart Agronomy Matrix', metrics: [{l:'Crop Match Acc',v:'99.55%'},{l:'Leaf Scan Acc',v:'98.40%'},{l:'Languages',v:'22 Active'}], span: 'md:col-span-2 md:row-span-2', accent: 'emerald' },
   { title: 'Climate Grid', metrics: [{l:'Temp Delta',v:'+2.1°C'},{l:'Humidity',v:'78%'},{l:'Wind',v:'12 km/h'}], span: 'md:col-span-1', accent: 'cyan' },
   { title: 'Yield Forecast', metrics: [{l:'Predicted',v:'4.2 t/ha'},{l:'Confidence',v:'94.3%'},{l:'Revenue',v:'₹68K'}], span: 'md:col-span-1', accent: 'teal' },
   { title: 'Soil Intelligence', metrics: [{l:'Nitrogen',v:'85 mg/kg'},{l:'pH Level',v:'6.8'},{l:'Potassium',v:'42 mg/kg'}], span: 'md:col-span-1', accent: 'amber' },

@@ -1,16 +1,19 @@
 {
-  "latestVersion": "1.0.21",
-  "latestVersionCode": 22,
+  "latestVersion": "1.0.22",
+  "latestVersionCode": 23,
   "minimumSupportedVersion": "1.0.0",
   "forceUpdate": false,
   "downloadUrl": "/apk/KisanVision-Release.apk",
-  "releaseDate": "2026-10-03",
-  "title": "Kisan Vision v1.0.21 Available",
-  "message": "Precision Analysis Location Change Fix & Farm Machinery Expansion",
+  "apiBaseUrl": "https://knowledge-validation-cakes-education.trycloudflare.com/api",
+  "releaseDate": "2027-01-01",
+  "title": "Kisan Vision v1.0.22 Available",
+  "message": "Complete farmer platform sync: 22-language translation, HD Satellite Farm Map, Real-Time Crops, Hardware Hub, FreshMandi & Livestock AI.",
   "releaseNotes": [
-    "Fixed Location Change button in Crop Recommendation & Precision Analysis",
-    "Enabled instantaneous smart search and manual location switching",
-    "Enhanced touch responsiveness and satellite weather lock",
-    "Expanded equipment booking with 32 verified agricultural implements"
+    "Full 22-language automatic translation across every page and tool",
+    "HD Satellite Farm Boundary Map, GPS locator & Acreage calculator",
+    "Real-time seasonal Crop Selection + local APMC & Ginning rates",
+    "Borewell & Farm Hardware Hub with prices, top brands & nearby shops",
+    "FreshMandi live rates, PashuCare Livestock AI & VanAushadhi Herbs",
+    "Golden Sunrise & Glass Emblem Welcome Animation on app open"
   ]
 }

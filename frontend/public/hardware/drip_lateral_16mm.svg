@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07111e"/>
+      <stop offset="100%" stop-color="#0f1b2e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="40%" stop-color="#e2e8f0"/>
+      <stop offset="70%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="copper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="50%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#9a3412"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="50%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#854d0e"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="340" fill="url(#bg)"/>
+  <rect width="640" height="340" fill="url(#glow)"/>
+  <g opacity="0.12" stroke="#94a3b8" stroke-width="0.7">
+    <path d="M0 70 H640 M0 140 H640 M0 210 H640 M0 280 H640"/>
+    <path d="M128 0 V340 M256 0 V340 M384 0 V340 M512 0 V340"/>
+  </g>
+  
+        <circle cx="290" cy="145" r="90" fill="none" stroke="#1e293b" stroke-width="32"/>
+        <circle cx="290" cy="145" r="90" fill="none" stroke="#0f172a" stroke-width="22"/>
+        <circle cx="290" cy="145" r="68" fill="none" stroke="#334155" stroke-width="14"/>
+        <path d="M290 235 L495 235" stroke="#0f172a" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="380" cy="235" r="4" fill="#34d399"/><circle cx="430" cy="235" r="4" fill="#34d399"/><circle cx="480" cy="235" r="4" fill="#34d399"/>
+        <path d="M380 245 Q380 262 375 266 Q385 266 380 245" fill="#38bdf8"/>
+        <path d="M430 245 Q430 262 425 266 Q435 266 430 245" fill="#38bdf8"/>
+        <path d="M480 245 Q480 262 475 266 Q485 266 480 245" fill="#38bdf8"/>
+        
+  <rect x="20" y="286" width="600" height="36" rx="10" fill="#040812" fill-opacity="0.78" stroke="#34d399" stroke-opacity="0.35"/>
+  <text x="36" y="309" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">16mm Inline Drip Coil (500m)</text>
+  <text x="604" y="309" text-anchor="end" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#34d399">Netafim • Jain • Finolex Plastro</text>
+</svg>

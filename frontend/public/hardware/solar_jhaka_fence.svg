@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" width="640" height="340">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07111e"/>
+      <stop offset="100%" stop-color="#0f1b2e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#facc15" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#facc15" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="40%" stop-color="#e2e8f0"/>
+      <stop offset="70%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="copper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="50%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#9a3412"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="50%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#854d0e"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="340" fill="url(#bg)"/>
+  <rect width="640" height="340" fill="url(#glow)"/>
+  <g opacity="0.12" stroke="#94a3b8" stroke-width="0.7">
+    <path d="M0 70 H640 M0 140 H640 M0 210 H640 M0 280 H640"/>
+    <path d="M128 0 V340 M256 0 V340 M384 0 V340 M512 0 V340"/>
+  </g>
+  
+        <polygon points="150,70 290,70 270,155 130,155" fill="#1e3a8a" stroke="#93c5fd" stroke-width="3"/>
+        <g stroke="#60a5fa" stroke-width="1.5">
+          <line x1="185" y1="70" x2="165" y2="155"/><line x1="220" y1="70" x2="200" y2="155"/><line x1="255" y1="70" x2="235" y2="155"/>
+          <line x1="143" y1="98" x2="283" y2="98"/><line x1="136" y1="126" x2="276" y2="126"/>
+        </g>
+        <rect x="330" y="82" width="160" height="145" rx="14" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+        <polygon points="410,104 390,145 412,145 400,185 436,136 414,136" fill="#facc15"/>
+        <text x="410" y="212" text-anchor="middle" font-family="Arial" font-size="12" font-weight="700" fill="#fde047">10kV SAFE PULSE</text>
+        
+  <rect x="20" y="286" width="600" height="36" rx="10" fill="#040812" fill-opacity="0.78" stroke="#facc15" stroke-opacity="0.35"/>
+  <text x="36" y="309" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#f8fafc">Solar Jhaka Fence Energizer</text>
+  <text x="604" y="309" text-anchor="end" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#facc15">AgriPro • Kisankraft • PowerFence</text>
+</svg>

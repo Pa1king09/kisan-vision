@@ -10,6 +10,7 @@ import T, { TD } from '../components/T';
 import { useLanguage } from '../context/LanguageContext';
 import { useTranslated } from '../hooks/useTranslate';
 import ServerModal from '../components/ServerModal';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 
 const Login = () => {
     const { login, user } = useAuth();
@@ -72,8 +73,9 @@ const Login = () => {
 
     return (
         <div className="min-h-screen bg-brand-bg flex items-stretch justify-center relative overflow-hidden transition-colors duration-500 select-none">
-            {/* Top-Right Floating Actions: Download App & Server Settings */}
+            {/* Top-Right Floating Actions: Language Switcher, Download App & Server Settings */}
             <div className="absolute top-4 right-4 z-50 flex items-center gap-2.5">
+                <LanguageSwitcher compact={false} />
                 <Link
                     to="/download"
                     className="px-3.5 py-2 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-400 flex items-center gap-2 text-xs font-bold backdrop-blur-xl shadow-lg transition-all hover:scale-105"
@@ -153,7 +155,7 @@ const Login = () => {
                                 </span>
                             </h2>
                             <p className="text-brand-text-secondary font-medium leading-relaxed text-sm">
-                                <T>Precision agriculture powered by explainable intelligence. Access telemetry modeling, satellite diagnostics, and ML-engineered crop analytics inside an elite dashboard cockpit.</T>
+                                <T>Precision agriculture powered by explainable intelligence. Access TreeSHAP crop matching, Grad-CAM leaf disease diagnostics, and rural FinTech tools inside an elite dashboard cockpit.</T>
                             </p>
                         </motion.div>
 

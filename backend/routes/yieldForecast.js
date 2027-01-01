@@ -1,14 +1,16 @@
 const express = require('express');
 const router = express.Router();
-const { 
-  calculateEconomics, 
+const agroServices = require('../utils/agroServices');
+const {
+  calculateEconomics,
   CROP_ECONOMIC_DATA,
   getLiveMandiPrices,
-  getHarvestHorizonForecast 
+  getHarvestHorizonForecast,
+  resolveCropKey
 } = require('../services/agriEconomicsService');
 
 // POST /api/yield-forecast
-router.post('/yield-forecast', (req, res) => {
+router.post('/yield-forecast', async (req, res) => {
   try {
     const {
       crop = 'rice',
@@ -21,43 +23,45 @@ router.post('/yield-forecast', (req, res) => {
       district = 'Warangal'
     } = req.body;
 
+    // 1. Fetch Live / Location-Adjusted Market Rates FIRST so revenue, forecast & profit stay 100% synced
+    const liveMandi = await getLiveMandiPrices({ crop, state, district });
+
     const acres = parseFloat(land_area_acres) || 1;
     const econ = calculateEconomics({
       crop,
       landAreaAcres: acres,
       soilType: soil_type,
-      rainfallLevel: rainfall_level
+      rainfallLevel: rainfall_level,
+      liveMarketPrice: liveMandi.modal_price
     });
 
-    const normalizedKey = (crop || 'rice').toLowerCase().replace(/\s+\(.*?\)/g, '').trim();
+    const normalizedKey = resolveCropKey(crop);
     const rawData = CROP_ECONOMIC_DATA[normalizedKey] || CROP_ECONOMIC_DATA.rice;
 
     const revenueValue = econ.grossRevenue;
     const costValue = econ.inputCost;
     const profitValue = econ.netProfit;
 
-    // Monthly price trend
+    // 2. Monthly Price Trend anchored dynamically to today's real-time local modal price
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const basePrice = econ.avgMarketPrice;
-    const priceTrend = months.map(month => ({
+    const basePrice = liveMandi.modal_price;
+    const priceTrend = months.map((month, idx) => ({
       month,
       price: econ.bestMonths.includes(month)
-        ? Math.round(basePrice * 1.15)
-        : Math.round(basePrice * 0.92)
+        ? Math.round((basePrice * 1.14) / 10) * 10
+        : Math.round((basePrice * (0.91 + (idx % 3) * 0.025)) / 10) * 10
     }));
 
-    // Hyper-Local Real-Time Integrations: Live Mandi Rates & Short-Term Harvest Horizon Forecast
-    const liveMandi = getLiveMandiPrices({ crop, state, district });
     const harvestHorizons = getHarvestHorizonForecast({
       crop,
       totalYield: econ.totalYield,
-      basePrice: econ.avgMarketPrice
+      basePrice: liveMandi.modal_price
     });
 
     res.json({
       success: true,
       data: {
-        crop: crop.charAt(0).toUpperCase() + crop.slice(1),
+        crop: econ.cropUsed,
         land_area_acres: acres,
         soil_type,
         rainfall_level,
@@ -67,9 +71,9 @@ router.post('/yield-forecast', (req, res) => {
         yield_unit: econ.unit,
         total_yield: econ.totalYield,
         market_prices: {
-          min: rawData.marketPriceRange ? rawData.marketPriceRange[0] : 1800,
-          max: rawData.marketPriceRange ? rawData.marketPriceRange[1] : 2600,
-          avg: econ.avgMarketPrice,
+          min: liveMandi.min_price,
+          max: liveMandi.max_price,
+          avg: liveMandi.modal_price,
           msp: rawData.msp,
           unit: '₹ per quintal'
         },
@@ -93,15 +97,37 @@ router.post('/yield-forecast', (req, res) => {
   }
 });
 
-// GET /api/mandi-prices (Query live district APMC rates)
-router.get('/mandi-prices', (req, res) => {
+// GET /api/mandi-prices (Query live district APMC & nearby private ginning/factory rates)
+router.get('/mandi-prices', async (req, res) => {
   try {
     const { crop = 'Rice', state = 'Telangana', district = 'Warangal' } = req.query;
-    const mandiData = getLiveMandiPrices({ crop, state, district });
+    const mandiData = await getLiveMandiPrices({ crop, state, district });
     res.json({ success: true, data: mandiData });
   } catch (err) {
     console.error('Mandi prices query error:', err.message);
     res.status(500).json({ success: false, message: 'Error fetching mandi rates' });
+  }
+});
+
+// GET /api/mandi-resolve-location (Reverse-geocode GPS lat/lon into Indian State + District)
+router.get('/mandi-resolve-location', async (req, res) => {
+  try {
+    const { lat, lon } = req.query;
+    if (!lat || !lon) {
+      return res.status(400).json({ success: false, message: 'lat and lon are required' });
+    }
+    const geo = await agroServices.reverseGeocodePlace(lat, lon);
+    return res.json({
+      success: true,
+      data: {
+        city: geo.city || '',
+        district: geo.district || geo.city || '',
+        state: geo.state || 'Telangana',
+        country: geo.country || 'IN'
+      }
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Failed to resolve GPS location' });
   }
 });
 

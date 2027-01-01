@@ -10,6 +10,16 @@ const {
     calibrateUncertainty,
     computeCounterfactual
 } = require('../services/xaiService');
+const { predictFallbackCrops } = require('../services/cropAgronomyService');
+const { getLiveMandiPrices } = require('../services/agriEconomicsService');
+
+function getCalendarSeason() {
+    const month = new Date().getMonth() + 1;
+    if (month === 12 || month <= 2) return 'Winter';
+    if (month >= 3 && month <= 5) return 'Summer';
+    if (month >= 6 && month <= 9) return 'Monsoon';
+    return 'Post-Monsoon';
+}
 
 const getCropMetadata = (cropName) => {
     if (!cropName) return { total_duration: 'Varies', difficulty: 'Medium' };
@@ -36,22 +46,29 @@ const getCropMetadata = (cropName) => {
 // POST /api/recommend
 router.post('/recommend', async (req, res) => {
     try {
-        const { location, soil_mode = 'manual', manual_soil_type = 'Loamy' } = req.body;
+        const {
+            location,
+            soil_mode = 'manual',
+            manual_soil_type = 'Loamy',
+            season: requestedSeason,
+            water_source = 'irrigated',
+            farm_area_acres = 1,
+            weather_override
+        } = req.body;
 
         if (!location) {
             return errorRes(res, 'Location is required', 400);
         }
 
-        // Use process.env for URLs or derive from request host
-        const protocol = req.protocol;
-        const host = req.get('host');
-        const selfUrl = `${protocol}://${host}/api`;
         const mlUrl = process.env.ML_API_URL || `${process.env.FLASK_URL || 'http://localhost:5001'}/predict`;
 
-        // Step 1: Get coordinates
+        // Step 1: Get coordinates & regional state/district
         let lat = location.lat || location.latitude;
         let lon = location.lon || location.longitude;
-        
+        let resolvedState = location.state || '';
+        let resolvedDistrict = location.district || '';
+        let resolvedCity = location.village || location.city || '';
+
         if (!lat || !lon) {
             const { state, district, village } = location;
             if (!state && !district) {
@@ -66,54 +83,81 @@ router.post('/recommend', async (req, res) => {
             return errorRes(res, 'Could not resolve location coordinates', 400);
         }
 
-        // Step 2: Get weather
-        const weather = await agroServices.getWeather(lat, lon);
+        if (!resolvedState || !resolvedDistrict) {
+            try {
+                const place = await agroServices.reverseGeocodePlace(lat, lon);
+                if (place) {
+                    resolvedState = resolvedState || place.state || '';
+                    resolvedDistrict = resolvedDistrict || place.district || place.city || '';
+                    resolvedCity = resolvedCity || place.city || place.district || '';
+                }
+            } catch {}
+        }
+        resolvedState = resolvedState || 'Telangana';
+        resolvedDistrict = resolvedDistrict || 'Hyderabad';
 
-        // Step 3: Derive descriptive levels
-        const rainfall_level = weather.rainfall < 70 ? 'Low' : weather.rainfall < 170 ? 'Medium' : 'High';
-        const humidity_level = weather.humidity < 35 ? 'Low' : weather.humidity < 75 ? 'Medium' : 'High';
-
-        // Step 4: Get soil
-        let soil_type = manual_soil_type;
-        let soil_info = { soil_type };
-        if (soil_mode === 'auto') {
-            const soilData = await agroServices.getSoil(lat, lon);
-            soil_type = soilData.soil_type;
-            soil_info = soilData;
+        // Step 2: Get live weather & current real-time season (or honor override when supplied)
+        let weather = await agroServices.getWeather(lat, lon);
+        if (weather_override && typeof weather_override === 'object') {
+            weather = {
+                ...weather,
+                ...weather_override,
+                location: weather_override.location || weather.location
+            };
         }
 
-        // Step 5: Prepare farmer inputs
-        const farmer_inputs = {
-            temperature: weather.temperature,
-            humidity: weather.humidity,
-            rainfall: weather.rainfall,
-            season: weather.season,
-            soil_type,
-            rainfall_level,
-            humidity_level,
-            elevation: weather.elevation || 0
+        const resolvedSeason = (requestedSeason && requestedSeason.toLowerCase() !== 'auto')
+            ? requestedSeason
+            : (weather.season || getCalendarSeason());
+        weather = {
+            ...weather,
+            season: resolvedSeason,
+            location: weather.location || [resolvedCity, resolvedDistrict, resolvedState].filter(Boolean).join(', ')
         };
 
-        // Step 6: ML prediction
-        const mlRes = await axios.post(mlUrl, farmer_inputs);
-        let top_crops = mlRes.data.recommended_crops || [{ crop: mlRes.data.crop, confidence: mlRes.data.confidence }];
+        // Step 3: Derive descriptive levels
+        const rainfall_level = weather.rainfall < 3 ? 'Low' : weather.rainfall < 10 ? 'Medium' : 'High';
+        const humidity_level = weather.humidity < 40 ? 'Low' : weather.humidity < 75 ? 'Medium' : 'High';
 
-        // Step 7: Climate filter
-        const mlCrops = top_crops.map(c => c.crop);
-        const filterData = agroServices.filterCrops(mlCrops, weather.temperature, weather.rainfall);
-        
-        const filtered_indices = filterData.filtered_crops.map(crop => mlCrops.indexOf(crop));
-        const filtered_crops = filtered_indices.map(idx => top_crops[idx]).filter(Boolean).slice(0, 3);
+        // Step 4: Get SoilGrids pH/N telemetry even in manual mode to localize soil chemistry
+        let soil_info = { soil_type: manual_soil_type };
+        try {
+            soil_info = await agroServices.getSoil(lat, lon);
+        } catch {}
+        const soil_type = soil_mode === 'auto' ? (soil_info.soil_type || manual_soil_type) : manual_soil_type;
 
-        // Ensure we always have exactly 3 crops for the comparison panel to render consistently
-        let final_recommended = [...filtered_crops];
-        for (const tc of top_crops) {
-            if (final_recommended.length >= 3) break;
-            if (!final_recommended.some(c => c.crop === tc.crop)) {
-                final_recommended.push(tc);
-            }
+        // Step 5: Prepare localized farmer inputs
+        const farmer_inputs = {
+            temperature: weather.temperature ?? 26,
+            humidity: weather.humidity ?? 60,
+            rainfall: weather.rainfall ?? 5,
+            season: resolvedSeason,
+            soil_type,
+            water_source: String(water_source || 'irrigated').toLowerCase(),
+            rainfall_level,
+            humidity_level,
+            elevation: weather.elevation || 150,
+            climate_zone: agroServices.determineClimateZone(weather.temperature, weather.rainfall, weather.humidity, weather.elevation),
+            real_ph: soil_info?.ph,
+            real_nitrogen: soil_info?.nitrogen,
+            lat,
+            lon
+        };
+
+        // Step 6: ML prediction (with Node agronomy fallback if Python service is unreachable)
+        let mlData;
+        try {
+            const mlRes = await axios.post(mlUrl, farmer_inputs, { timeout: 12000 });
+            mlData = mlRes.data;
+        } catch (mlErr) {
+            console.warn('[Recommend] Flask ML service unreachable, using Node agronomic fallback:', mlErr.message);
+            mlData = predictFallbackCrops(farmer_inputs);
         }
 
+        let top_crops = mlData.recommended_crops || [{ crop: mlData.crop, confidence: mlData.confidence }];
+
+        // Step 7: Ensure top 3 are preserved cleanly without overriding agronomic rankings
+        const final_recommended = top_crops.slice(0, 3);
         const top1 = final_recommended[0] || top_crops[0];
 
         // Enrich with crop metadata
@@ -122,24 +166,65 @@ router.post('/recommend', async (req, res) => {
         // Core XAI Enhancements: Uncertainty Calibration & Multi-Crop Contrastive Trade-offs
         const uncertainty_calibration = calibrateUncertainty(
             final_recommended,
-            mlRes.data.mapped_values || farmer_inputs
+            mlData.mapped_values || farmer_inputs
         );
 
         const contrastive_tradeoffs = generateContrastiveTradeoffs(
             top1.crop,
             final_recommended.slice(1),
-            mlRes.data.mapped_values || farmer_inputs,
+            mlData.mapped_values || farmer_inputs,
             weather
         );
+
+        // Fetch live regional APMC / private facility prices for Top 3 crops in parallel
+        let live_market_prices = [];
+        try {
+            live_market_prices = await Promise.all(
+                final_recommended.map(async (item) => {
+                    const mandi = await getLiveMandiPrices({
+                        crop: item.crop,
+                        state: resolvedState,
+                        district: resolvedDistrict
+                    });
+                    return {
+                        crop: item.crop,
+                        confidence: item.confidence,
+                        modal_price_qtl: mandi.modal_price,
+                        modal_price_kg: mandi.modal_price_kg,
+                        min_price_qtl: mandi.min_price,
+                        max_price_qtl: mandi.max_price,
+                        msp: mandi.msp,
+                        is_live_govt: mandi.is_live_govt,
+                        source_label: mandi.source_label,
+                        primary_mandi: mandi.primary_mandi,
+                        arrival_date: mandi.arrival_date,
+                        nearby_private_facilities: (mandi.nearby_private_facilities || []).slice(0, 2)
+                    };
+                })
+            );
+        } catch (priceErr) {
+            console.warn('[Recommend] Live mandi lookup skipped:', priceErr.message);
+        }
 
         return success(res, {
             crop: top1.crop,
             confidence: top1.confidence,
             recommended_crops: final_recommended,
             weather,
+            season: resolvedSeason,
             soil_type,
-            explanation: mlRes.data.explanation,
-            mapped_values: mlRes.data.mapped_values,
+            water_source: farmer_inputs.water_source,
+            farm_area_acres: Number(farm_area_acres) || 1,
+            resolved_location: {
+                lat,
+                lon,
+                city: resolvedCity,
+                district: resolvedDistrict,
+                state: resolvedState
+            },
+            live_market_prices,
+            explanation: mlData.explanation,
+            mapped_values: mlData.mapped_values,
             workflow_summary: farmer_inputs,
             total_duration: cropInfo.total_duration,
             uncertainty_calibration,
