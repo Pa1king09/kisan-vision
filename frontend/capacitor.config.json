@@ -18,6 +18,12 @@
     "StatusBar": {
       "style": "DARK",
       "backgroundColor": "#0A0F1E"
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": "off",
+      "appReadyTimeout": 15000,
+      "resetWhenUpdate": true,
+      "statsUrl": ""
     }
   }
 }

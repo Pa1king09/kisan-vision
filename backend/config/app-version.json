@@ -1,19 +1,23 @@
 {
-  "latestVersion": "1.0.22",
-  "latestVersionCode": 23,
+  "latestVersion": "1.0.23",
+  "latestVersionCode": 24,
   "minimumSupportedVersion": "1.0.0",
   "forceUpdate": false,
+  "requiresNativeApk": false,
+  "bundleUrl": "https://github.com/Pa1king09/kisan-vision/releases/latest/download/dist-bundle.zip",
+  "localBundleUrl": "/ota/dist-bundle.zip",
   "downloadUrl": "/apk/KisanVision-Release.apk",
+  "githubApkUrl": "https://github.com/Pa1king09/kisan-vision/releases/latest/download/KisanVision-Release.apk",
   "apiBaseUrl": "https://knowledge-validation-cakes-education.trycloudflare.com/api",
   "releaseDate": "2027-01-01",
-  "title": "Kisan Vision v1.0.22 Available",
-  "message": "Complete farmer platform sync: 22-language translation, HD Satellite Farm Map, Real-Time Crops, Hardware Hub, FreshMandi & Livestock AI.",
+  "title": "Kisan Vision v1.0.23 Available",
+  "message": "Instant zero-reinstall in-app updates, 22-language auto translation, HD Satellite Farm Map, Real-Time Crops, Hardware Hub & Welcome Animation.",
   "releaseNotes": [
+    "Direct zero-reinstall in-app updates (downloads inside the app and reloads automatically)",
     "Full 22-language automatic translation across every page and tool",
     "HD Satellite Farm Boundary Map, GPS locator & Acreage calculator",
     "Real-time seasonal Crop Selection + local APMC & Ginning rates",
     "Borewell & Farm Hardware Hub with prices, top brands & nearby shops",
-    "FreshMandi live rates, PashuCare Livestock AI & VanAushadhi Herbs",
-    "Golden Sunrise & Glass Emblem Welcome Animation on app open"
+    "FreshMandi live rates, PashuCare Livestock AI & VanAushadhi Herbs"
   ]
 }

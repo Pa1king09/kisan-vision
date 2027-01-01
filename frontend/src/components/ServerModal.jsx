@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Wifi, Server, CheckCircle2, AlertCircle, X, RefreshCw } from 'lucide-react';
 import axios from 'axios';
-import { getActiveApiUrl, setActiveApiUrl } from '../utils/mobileInit';
+import { getActiveApiUrl, setActiveApiUrl, DEFAULT_TUNNEL_API, DEFAULT_LAN_API } from '../utils/mobileInit';
 import { toast } from 'react-hot-toast';
 
 export default function ServerModal({ isOpen, onClose }) {
@@ -42,12 +42,13 @@ export default function ServerModal({ isOpen, onClose }) {
   const handleSave = () => {
     setActiveApiUrl(url);
     toast.success('Backend server URL updated!');
+    window.dispatchEvent(new CustomEvent('kisan_check_app_update'));
     onClose();
   };
 
   const presets = [
-    { label: 'Cloudflare Live Tunnel (4G/5G)', url: 'https://funny-impose-integrity-quit.trycloudflare.com/api' },
-    { label: 'Local PC Wi-Fi', url: 'http://10.223.59.130:5005/api' },
+    { label: 'Cloudflare Live Tunnel (4G/5G)', url: DEFAULT_TUNNEL_API },
+    { label: 'Local PC Wi-Fi', url: DEFAULT_LAN_API },
     { label: 'Android Emulator', url: 'http://10.0.2.2:5005/api' },
   ];
 

@@ -32,6 +32,7 @@ jobs:
         run: |
           npm install --legacy-peer-deps
           npm run build
+          (cd dist && zip -r "$GITHUB_WORKSPACE/dist-bundle.zip" .)
           npx cap sync android
 
       - name: Compile signed Release APK
@@ -42,10 +43,12 @@ jobs:
           ls -lh "$HOME/.kisan_android_build/app/outputs/apk/release/"
           cp "$HOME/.kisan_android_build/app/outputs/apk/release/app-release.apk" "$GITHUB_WORKSPACE/KisanVision-Release.apk"
 
-      - name: Publish GitHub Release with APK
+      - name: Publish GitHub Release with APK & In-App OTA Bundle
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name == 'main' && 'v1.0.22' || github.ref_name }}
+          tag_name: ${{ github.ref_name == 'main' && 'v1.0.23' || github.ref_name }}
           name: KisanVision ${{ github.ref_name }}
-          files: KisanVision-Release.apk
+          files: |
+            KisanVision-Release.apk
+            dist-bundle.zip
           make_latest: true

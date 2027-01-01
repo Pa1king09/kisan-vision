@@ -18,5 +18,6 @@ package-lock.json
 !README.md
 !SRS_AGRO_XAI.md
 *.apk
+dist-bundle.zip
 .vercel/
 **/.vercel/

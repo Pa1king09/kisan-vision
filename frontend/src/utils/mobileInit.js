@@ -2,6 +2,7 @@ import axios from 'axios';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
 // Default Cloudflare Tunnel URL (accessible from anywhere: 4G, 5G, Wi-Fi without same-Wi-Fi limits)
 export const DEFAULT_TUNNEL_API = 'https://knowledge-validation-cakes-education.trycloudflare.com/api';
@@ -119,6 +120,11 @@ export const autoDetectWorkingServer = async () => {
  * Initializes mobile native features (Status Bar, Back Button, Axios Interceptors)
  */
 export const initMobileApp = () => {
+  // Confirm bundle booted cleanly for zero-rollback OTA updates
+  if (Capacitor.isNativePlatform()) {
+    CapacitorUpdater.notifyAppReady().catch(() => {});
+  }
+
   // Run background server probe on app startup
   autoDetectWorkingServer().catch(() => {});
 

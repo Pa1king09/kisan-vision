@@ -135,6 +135,17 @@ app.get(['/download/release', '/download/apk', '/get-apk'], (req, res) => {
     }
 });
 
+// Direct In-App OTA Web Bundle Zip
+const otaBundlePath = path.resolve(__dirname, '../frontend/dist-bundle.zip');
+app.get('/ota/dist-bundle.zip', (req, res) => {
+    if (fs.existsSync(otaBundlePath)) {
+        res.setHeader('Content-Type', 'application/zip');
+        res.download(otaBundlePath, 'dist-bundle.zip');
+    } else {
+        res.status(404).send('OTA bundle not built yet.');
+    }
+});
+
 // Direct Report Export & Mobile Download Hosting
 const reportsCache = new Map();
 
