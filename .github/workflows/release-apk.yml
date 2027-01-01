@@ -27,13 +27,10 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install frontend dependencies & build web bundle
         working-directory: frontend
         run: |
-          npm install
+          npm install --legacy-peer-deps
           npm run build
           npx cap sync android
 
@@ -42,6 +39,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease
+          ls -lh "$HOME/.kisan_android_build/app/outputs/apk/release/"
           cp "$HOME/.kisan_android_build/app/outputs/apk/release/app-release.apk" "$GITHUB_WORKSPACE/KisanVision-Release.apk"
 
       - name: Publish GitHub Release with APK
