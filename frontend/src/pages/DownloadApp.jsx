@@ -7,23 +7,34 @@ import {
   Check, Copy, ExternalLink, HelpCircle
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getActiveApiUrl } from '../utils/mobileInit';
 import { CURRENT_APP_VERSION } from '../config/appVersion';
+
+const GITHUB_RELEASE_APK =
+  'https://github.com/Pa1king09/kisan-vision/releases/latest/download/KisanVision-Release.apk';
+const GITHUB_VERSION_MANIFEST =
+  'https://raw.githubusercontent.com/Pa1king09/kisan-vision/main/backend/config/app-version.json';
 
 export default function DownloadApp() {
   const [copied, setCopied] = useState(false);
   const [downloadStarted, setDownloadStarted] = useState(false);
   const [currentUrl, setCurrentUrl] = useState('');
+  const [liveVersion, setLiveVersion] = useState(CURRENT_APP_VERSION);
+  const [apkUrl, setApkUrl] = useState(GITHUB_RELEASE_APK);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       setCurrentUrl(window.location.origin + '/download');
     }
+    fetch(GITHUB_VERSION_MANIFEST)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.latestVersion) setLiveVersion(data.latestVersion);
+        if (data?.githubApkUrl) setApkUrl(data.githubApkUrl);
+      })
+      .catch(() => {});
   }, []);
 
-  const baseNoApi = getActiveApiUrl().replace(/\/api\/?$/, '');
-  const apkUrl = `${baseNoApi}/apk/KisanVision-Release.apk`;
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&color=064e3b&bgcolor=ffffff&data=${encodeURIComponent(currentUrl || 'https://kisanvision.app')}`;
+  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&color=064e3b&bgcolor=ffffff&data=${encodeURIComponent(currentUrl || 'https://github.com/Pa1king09/kisan-vision/releases/latest/download/KisanVision-Release.apk')}`;
 
   const handleDownloadClick = () => {
     setDownloadStarted(true);
@@ -147,7 +158,7 @@ export default function DownloadApp() {
                     <ShieldCheck size={15} /> Verified Safe Release Package
                   </p>
                   <div className="flex flex-wrap items-center gap-2 mt-2 justify-center lg:justify-start text-[11px] font-mono text-brand-text-muted">
-                    <span className="px-2 py-0.5 rounded bg-brand-bg border border-brand-border">v{CURRENT_APP_VERSION}</span>
+                    <span className="px-2 py-0.5 rounded bg-brand-bg border border-brand-border">v{liveVersion}</span>
                     <span className="px-2 py-0.5 rounded bg-brand-bg border border-brand-border">Latest Release</span>
                     <span className="px-2 py-0.5 rounded bg-brand-bg border border-brand-border">Android 7.0+</span>
                   </div>
@@ -158,12 +169,11 @@ export default function DownloadApp() {
               <div className="w-full space-y-3 sm:space-y-0 sm:flex sm:items-center sm:gap-4 mb-6">
                 <a
                   href={apkUrl}
-                  download={`KisanVision-v${CURRENT_APP_VERSION}-Release.apk`}
                   onClick={handleDownloadClick}
                   className="w-full sm:w-auto flex-1 px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-display font-black text-base flex items-center justify-center gap-3 shadow-glow transition-all hover:scale-[1.02] active:scale-[0.98] group"
                 >
                   <Download size={20} className="group-hover:translate-y-0.5 transition-transform" />
-                  <span>Download APK (v{CURRENT_APP_VERSION})</span>
+                  <span>Download APK (v{liveVersion})</span>
                 </a>
 
                 <button

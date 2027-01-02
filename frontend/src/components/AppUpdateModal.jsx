@@ -68,16 +68,16 @@ export default function AppUpdateModal() {
     const endpoints = Array.from(new Set([getActiveApiUrl(), ...CANDIDATE_APIS]));
     let resolvedPayload = null;
 
-    // Race GitHub public 24/7 manifest + active server endpoints in parallel
+    // Check GitHub public 24/7 manifest + active server endpoints in parallel and pick the newest version
     const checks = [
-      axios.get(GITHUB_MANIFEST_FALLBACK, { timeout: 6000 }).then((res) => {
+      axios.get(`${GITHUB_MANIFEST_FALLBACK}?t=${Date.now()}`, { timeout: 5000 }).then((res) => {
         if (res.data?.latestVersion) {
           return { ...res.data, _fromGithub: true };
         }
         throw new Error('Invalid GitHub manifest');
       }),
       ...endpoints.map((base) =>
-        axios.get(`${base.replace(/\/+$/, '')}/app-version`, { timeout: 4500 }).then((res) => {
+        axios.get(`${base.replace(/\/+$/, '')}/app-version`, { timeout: 3500 }).then((res) => {
           if (res.data?.latestVersion) {
             return { ...res.data, _sourceBase: base.replace(/\/api\/?$/, '') };
           }
@@ -87,7 +87,12 @@ export default function AppUpdateModal() {
     ];
 
     try {
-      resolvedPayload = await Promise.any(checks);
+      const results = await Promise.allSettled(checks);
+      const candidates = results
+        .filter((r) => r.status === 'fulfilled' && r.value?.latestVersion)
+        .map((r) => r.value)
+        .sort((a, b) => compareVersions(b.latestVersion, a.latestVersion));
+      resolvedPayload = candidates[0] || null;
     } catch {
       resolvedPayload = null;
     }
@@ -138,7 +143,7 @@ export default function AppUpdateModal() {
     } catch {
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.setAttribute('download', `KisanVision-v${updateData?.latestVersion || '1.0.23'}.apk`);
+      anchor.setAttribute('download', `KisanVision-v${updateData?.latestVersion || CURRENT_APP_VERSION}.apk`);
       anchor.setAttribute('target', '_blank');
       document.body.appendChild(anchor);
       anchor.click();

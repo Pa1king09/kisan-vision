@@ -6,14 +6,13 @@ import {
   Sun, Moon, Menu, X, Bug, Calendar, Building2, TrendingUp, 
   Users, ShoppingBag, CloudRain, Tractor, ChevronDown,
   Search, Sparkles, Command, Cpu, History, ArrowRight, ShieldAlert,
-  Layers, Server, Smartphone, Download, ArrowUpCircle, HeartPulse, Store, FlaskConical, Wrench
+  Layers, Smartphone, Download, ArrowUpCircle, HeartPulse, Store, FlaskConical, Wrench 
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import LanguageSwitcher from './LanguageSwitcher';
 import CommandPalette from './CommandPalette';
-import ServerModal from './ServerModal';
 import T from './T';
 import { useLanguage } from '../context/LanguageContext';
 import ServicePhotoCard from './ServicePhotoCard';
@@ -206,7 +205,6 @@ const Navbar = () => {
   const [serviceRole, setServiceRole] = useState('farmers');
   const [serviceQuery, setServiceQuery] = useState('');
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
-  const [serverModalOpen, setServerModalOpen] = useState(false);
   const megaMenuRef = useRef(null);
   const servicesOverlayRef = useRef(null);
 
@@ -390,15 +388,6 @@ const Navbar = () => {
                   <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-500/20 font-mono">APK</span>
                 </Link>
               )}
-
-              {/* Server Connection Config */}
-              <button
-                onClick={() => setServerModalOpen(true)}
-                className={`no-scale w-8 h-8 flex items-center justify-center rounded-xl border transition-all duration-300 ${btnBg} ${btnText}`}
-                title="Configure Backend Server Connection"
-              >
-                <Server size={14} className="text-emerald-400" />
-              </button>
 
               {/* Theme Toggle */}
               <button
@@ -671,16 +660,6 @@ const Navbar = () => {
                     <ArrowUpCircle size={15} />
                   </button>
                   <button
-                    onClick={() => {
-                      setMobileOpen(false);
-                      setServerModalOpen(true);
-                    }}
-                    className="w-9 h-9 flex items-center justify-center rounded-xl bg-white dark:bg-white/5 text-emerald-600 dark:text-emerald-400 border border-slate-200 dark:border-white/10 shadow-sm"
-                    title="Configure Backend Server"
-                  >
-                    <Server size={15} />
-                  </button>
-                  <button
                     onClick={toggleTheme}
                     className="w-9 h-9 flex items-center justify-center rounded-xl bg-white dark:bg-white/5 text-slate-700 dark:text-white/70 border border-slate-200 dark:border-white/10 shadow-sm"
                   >
@@ -712,12 +691,6 @@ const Navbar = () => {
       <CommandPalette
         isOpen={commandPaletteOpen}
         onClose={() => setCommandPaletteOpen(false)}
-      />
-
-      {/* ═══ SERVER CONNECTION CONFIG MODAL ═══ */}
-      <ServerModal
-        isOpen={serverModalOpen}
-        onClose={() => setServerModalOpen(false)}
       />
     </>
   );

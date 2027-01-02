@@ -1,6 +1,6 @@
 {
-  "latestVersion": "1.0.24",
-  "latestVersionCode": 25,
+  "latestVersion": "1.0.25",
+  "latestVersionCode": 26,
   "minimumSupportedVersion": "1.0.0",
   "forceUpdate": false,
   "requiresNativeApk": false,
@@ -10,13 +10,13 @@
   "githubApkUrl": "https://github.com/Pa1king09/kisan-vision/releases/latest/download/KisanVision-Release.apk",
   "apiBaseUrl": "https://response-catalyst-beds-highways.trycloudflare.com/api",
   "releaseDate": "2027-01-02",
-  "title": "Kisan Vision v1.0.24 Available",
-  "message": "Fixed mobile backend failover, added automatic server discovery from cloud config, and Offline Farmer Mode fallback.",
+  "title": "Kisan Vision v1.0.25 Available",
+  "message": "One-tap farmer-friendly updates, automatic cloud connection, and updated website APK downloads.",
   "releaseNotes": [
-    "Automatic mobile API discovery from cloud manifest (fixes expired tunnel connections)",
-    "Fixed axios failover retry path across LAN, Tunnel & Emulator servers",
-    "Offline Farmer Mode access if mobile has zero backend connectivity",
-    "Zero-reinstall direct in-app OTA update + 22-language auto translation",
+    "Removed confusing Server Settings pop-ups & technical connection errors for farmers",
+    "Always downloads the latest APK on the website and Chrome mobile links",
+    "Automatic highest-version OTA update detection with one-tap Update Now",
+    "Smaller, faster 21 MB in-app update bundle + Offline Farmer Mode fallback",
     "HD Satellite Farm Map, Real-Time Crops, Hardware Hub, FreshMandi & Livestock AI"
   ]
 }

@@ -200,7 +200,11 @@ app.get('/api/download-report/:id', (req, res) => {
 app.get(['/share', '/download'], (req, res) => {
     const host = req.get('x-forwarded-host') || req.get('host') || `localhost:${PORT}`;
     const proto = req.get('x-forwarded-proto') || (req.secure ? 'https' : 'http');
-    const apkUrl = `${proto}://${host}/apk/KisanVision-Release.apk`;
+    let cfg = { latestVersion: '1.0.25' };
+    try {
+        cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'config/app-version.json'), 'utf8'));
+    } catch {}
+    const apkUrl = cfg.githubApkUrl || `${proto}://${host}/apk/KisanVision-Release.apk`;
     const shareUrl = `${proto}://${host}/share`;
 
     res.send(`<!DOCTYPE html>
@@ -235,7 +239,7 @@ app.get(['/share', '/download'], (req, res) => {
   <div class="card">
     <div class="icon">🌱</div>
     <h1>Kisan Vision</h1>
-    <div class="tag">v1.0.19 • Official APK Release</div>
+    <div class="tag">v${cfg.latestVersion || '1.0.25'} • Official APK Release</div>
     <p>Empowering farmers with AI crop insights, soil testing advice, revenue forecasting, and farm tools.</p>
     
     <div class="features">
@@ -245,8 +249,8 @@ app.get(['/share', '/download'], (req, res) => {
       <div class="feature-item"><span>✓</span> 100% Free & Built for Android Phones</div>
     </div>
 
-    <a href="${apkUrl}" class="btn-download" download="KisanVision-Release.apk">
-      ⬇️ Download APK (26 MB - Latest Release)
+    <a href="${apkUrl}" class="btn-download">
+      ⬇️ Download Latest APK (v${cfg.latestVersion || '1.0.25'})
     </a>
 
     <a href="https://api.whatsapp.com/send?text=%F0%9F%8C%B1%20Download%20the%20official%20*Kisan%20Vision*%20Android%20App%20for%20smart%20farming%2C%20crop%20recommendations%20and%20soil%20testing%3A%20${encodeURIComponent(shareUrl)}" target="_blank" class="btn-share">

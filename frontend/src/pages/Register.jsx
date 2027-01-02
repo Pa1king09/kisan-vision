@@ -4,11 +4,12 @@ import { useNavigate, Link, Navigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Eye, EyeOff, Loader2, Sprout, Sparkles, Cpu, 
-  Shield, User, Lock, ArrowRight, CheckCircle2, Server 
+  Shield, User, Lock, ArrowRight, CheckCircle2, Smartphone, ArrowUpCircle 
 } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 import T, { TD } from '../components/T';
 import { useTranslated } from '../hooks/useTranslate';
-import ServerModal from '../components/ServerModal';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 
 const Register = () => {
     const { register, user } = useAuth();
@@ -19,7 +20,6 @@ const Register = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
-    const [serverModalOpen, setServerModalOpen] = useState(false);
     const { str } = useTranslated({
         usernamePlaceholder: "Choose a username",
         passwordPlaceholder: "Minimum 6 characters",
@@ -74,16 +74,30 @@ const Register = () => {
 
     return (
         <div className="min-h-screen bg-brand-bg flex items-stretch justify-center relative overflow-hidden transition-colors duration-500 select-none">
-            {/* Top-Right Floating Server Settings Button */}
-            <button
-                type="button"
-                onClick={() => setServerModalOpen(true)}
-                className="absolute top-4 right-4 z-50 px-3.5 py-2 rounded-2xl bg-slate-900/80 hover:bg-slate-800 border border-emerald-500/30 text-emerald-400 flex items-center gap-2 text-xs font-bold backdrop-blur-xl shadow-xl transition-all"
-                title="Configure Backend Server Connection"
-            >
-                <Server size={14} className="animate-pulse" />
-                <span>Server Settings</span>
-            </button>
+            {/* Top-Right Floating Actions: Language Switcher & App Update / Download */}
+            <div className="absolute top-4 right-4 z-50 flex items-center gap-2.5">
+                <LanguageSwitcher compact={false} />
+                {Capacitor.isNativePlatform() ? (
+                    <button
+                        type="button"
+                        onClick={() => window.dispatchEvent(new CustomEvent('kisan_check_app_update', { detail: { forceShow: true } }))}
+                        className="px-3.5 py-2 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-400 flex items-center gap-2 text-xs font-bold backdrop-blur-xl shadow-lg transition-all hover:scale-105"
+                    >
+                        <ArrowUpCircle size={14} className="animate-pulse" />
+                        <span><T>Check Update</T></span>
+                    </button>
+                ) : (
+                    <Link
+                        to="/download"
+                        className="px-3.5 py-2 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-400 flex items-center gap-2 text-xs font-bold backdrop-blur-xl shadow-lg transition-all hover:scale-105"
+                        title="Download Kisan Vision Mobile APK"
+                    >
+                        <Smartphone size={14} className="animate-pulse" />
+                        <span>Download App</span>
+                        <span className="hidden sm:inline-block px-1.5 py-0.5 rounded text-[10px] bg-emerald-400 text-slate-950 font-black">APK</span>
+                    </Link>
+                )}
+            </div>
 
             {/* Cinematic background glow orbs */}
             <div className="absolute inset-0 pointer-events-none z-0">
@@ -358,11 +372,6 @@ const Register = () => {
                 </div>
             </div>
 
-            {/* Server Settings Modal */}
-            <ServerModal
-                isOpen={serverModalOpen}
-                onClose={() => setServerModalOpen(false)}
-            />
         </div>
     );
 };

@@ -13,6 +13,22 @@ export default defineConfig({
         target: 'http://localhost:5005',
         changeOrigin: true,
       },
+      '/apk': {
+        target: 'http://localhost:5005',
+        changeOrigin: true,
+      },
+      '/download/release': {
+        target: 'http://localhost:5005',
+        changeOrigin: true,
+      },
+      '/download/apk': {
+        target: 'http://localhost:5005',
+        changeOrigin: true,
+      },
+      '/ota': {
+        target: 'http://localhost:5005',
+        changeOrigin: true,
+      },
     },
   },
 })

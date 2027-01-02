@@ -1,23 +1,22 @@
 {
-  "headers": [
+  "redirects": [
     {
-      "source": "/download/(.*).apk",
-      "headers": [
-        { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
-        { "key": "Content-Disposition", "value": "attachment; filename=\"KisanVision.apk\"" }
-      ]
+      "source": "/download/KisanVision.apk",
+      "destination": "https://github.com/Pa1king09/kisan-vision/releases/latest/download/KisanVision-Release.apk",
+      "permanent": false
     },
     {
-      "source": "/(.*).apk",
-      "headers": [
-        { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
-        { "key": "Content-Disposition", "value": "attachment; filename=\"KisanVision.apk\"" }
-      ]
+      "source": "/apk/KisanVision-Release.apk",
+      "destination": "https://github.com/Pa1king09/kisan-vision/releases/latest/download/KisanVision-Release.apk",
+      "permanent": false
+    },
+    {
+      "source": "/KisanVision-Release.apk",
+      "destination": "https://github.com/Pa1king09/kisan-vision/releases/latest/download/KisanVision-Release.apk",
+      "permanent": false
     }
   ],
   "rewrites": [
-    { "source": "/download/KisanVision.apk", "destination": "/download/KisanVision.apk" },
-    { "source": "/KisanVision-Release.apk", "destination": "/KisanVision-Release.apk" },
-    { "source": "/((?!download/.*\\.apk|.*\\.apk|assets/|crops/|images/|.*\\..*).*)", "destination": "/index.html" }
+    { "source": "/((?!assets/|crops/|images/|hardware/|.*\\..*).*)", "destination": "/index.html" }
   ]
 }

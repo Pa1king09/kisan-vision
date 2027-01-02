@@ -115,6 +115,12 @@ export const autoDetectWorkingServer = async () => {
       );
       if (winner) {
         currentWorkingApi = winner;
+        try {
+          const saved = localStorage.getItem('kisan_backend_url');
+          if (saved && !saved.includes(winner.replace(/\/api\/?$/, ''))) {
+            localStorage.removeItem('kisan_backend_url');
+          }
+        } catch {}
         console.log('[KisanVision] Connected to active server:', winner);
         return winner;
       }
