@@ -32,12 +32,15 @@ mongoose.connection.once('open', () => {
     console.log("DB connected successfully");
 });
 
-// Health Check & Root
-app.get('/', (req, res) => {
+// Health Check & Root (browser gets built React app; API health JSON at /health and /api/health)
+app.get('/', (req, res, next) => {
+    if (req.accepts('html') && !req.query.api) {
+        return next();
+    }
     res.json({ message: 'Kisan Vision API is online', environment: process.env.NODE_ENV || 'development' });
 });
 
-app.get('/health', async (req, res) => {
+app.get(['/health', '/api/health'], async (req, res) => {
     const isDbAlive = await mongoose.ping();
     res.json({ 
         status: 'healthy', 
