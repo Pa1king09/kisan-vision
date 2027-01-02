@@ -289,6 +289,15 @@ app.get(['/api/app-version', '/api/version'], (req, res) => {
     }
 });
 
+// Serve built React frontend over live server & public HTTPS tunnel (fallback after /api, /apk, /ota, /download routes)
+const frontendDistDir = path.resolve(__dirname, '../frontend/dist');
+if (fs.existsSync(frontendDistDir)) {
+    app.use(express.static(frontendDistDir));
+    app.get(/^(?!\/(?:api|apk|ota|download|share|get-apk)(?:\/|$)).*/, (req, res) => {
+        res.sendFile(path.join(frontendDistDir, 'index.html'));
+    });
+}
+
 // Global Error Handler
 app.use((err, req, res, next) => {
     console.error('--- Global Server Error ---');
