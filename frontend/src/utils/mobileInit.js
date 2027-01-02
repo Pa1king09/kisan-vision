@@ -30,6 +30,14 @@ const DEAD_URLS = [
 let currentWorkingApi = DEFAULT_TUNNEL_API;
 let detectPromise = null;
 
+const needsRemoteApi = () => {
+  if (Capacitor.isNativePlatform()) return true;
+  if (typeof window !== 'undefined') {
+    return /vercel\.app|github\.io|netlify\.app|pages\.dev/i.test(window.location.hostname);
+  }
+  return false;
+};
+
 /**
  * Returns the currently active backend API URL.
  * Checks localStorage first, then native platform detection, then falls back to /api.
@@ -49,8 +57,8 @@ export const getActiveApiUrl = () => {
     // Ignore localStorage errors
   }
 
-  // If running as native Android app, default to public Cloudflare tunnel or active working API
-  if (Capacitor.isNativePlatform()) {
+  // If running as native Android app or static cloud host (e.g. Vercel), use public tunnel/cloud API
+  if (needsRemoteApi()) {
     return currentWorkingApi || DEFAULT_TUNNEL_API;
   }
 
@@ -83,7 +91,7 @@ const GITHUB_REMOTE_CONFIG =
  * Also fetches remote `apiBaseUrl` from GitHub so mobile devices auto-connect without local PC access.
  */
 export const autoDetectWorkingServer = async () => {
-  if (!Capacitor.isNativePlatform()) return getActiveApiUrl();
+  if (!needsRemoteApi()) return getActiveApiUrl();
   if (detectPromise) return detectPromise;
 
   detectPromise = (async () => {
@@ -136,7 +144,7 @@ export const autoDetectWorkingServer = async () => {
 };
 
 export const ensureServerReady = async () => {
-  if (!Capacitor.isNativePlatform()) return getActiveApiUrl();
+  if (!needsRemoteApi()) return getActiveApiUrl();
   return autoDetectWorkingServer();
 };
 
@@ -182,7 +190,7 @@ export const initMobileApp = () => {
         }
       }
 
-      if (Capacitor.isNativePlatform() || (activeBase && activeBase !== '/api')) {
+      if (needsRemoteApi() || (activeBase && activeBase !== '/api')) {
         if (config.url.startsWith('/api')) {
           config.url = `${baseUrlWithoutApi}${config.url}`;
         } else if (!config.url.startsWith('http://') && !config.url.startsWith('https://')) {
@@ -203,7 +211,7 @@ export const initMobileApp = () => {
     (response) => response,
     async (error) => {
       const config = error.config;
-      if (!config || config._retry || !Capacitor.isNativePlatform()) {
+      if (!config || config._retry || !needsRemoteApi()) {
         return Promise.reject(error);
       }
 
