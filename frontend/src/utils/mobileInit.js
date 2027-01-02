@@ -5,14 +5,14 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
 // Default Cloudflare Tunnel URL (accessible from anywhere: 4G, 5G, Wi-Fi without same-Wi-Fi limits)
-export const DEFAULT_TUNNEL_API = 'https://knowledge-validation-cakes-education.trycloudflare.com/api';
+export const DEFAULT_TUNNEL_API = 'https://response-catalyst-beds-highways.trycloudflare.com/api';
 
 // Default LAN IP for development / local testing on same Wi-Fi
 export const DEFAULT_LAN_API = 'http://10.168.242.130:5005/api';
 
 // List of candidate endpoints for automatic failover and resilience
 export const CANDIDATE_APIS = [
-  'https://knowledge-validation-cakes-education.trycloudflare.com/api',
+  'https://response-catalyst-beds-highways.trycloudflare.com/api',
   'http://10.168.242.130:5005/api',
   'http://10.223.59.130:5005/api',
   'http://192.168.29.252:5005/api',
@@ -20,7 +20,15 @@ export const CANDIDATE_APIS = [
   'http://localhost:5005/api'
 ];
 
+const DEAD_URLS = [
+  'serve-eventually-participated-que.trycloudflare.com',
+  'funny-impose-integrity-quit.trycloudflare.com',
+  'knowledge-validation-cakes-education.trycloudflare.com',
+  'agroxai.onrender.com'
+];
+
 let currentWorkingApi = DEFAULT_TUNNEL_API;
+let detectPromise = null;
 
 /**
  * Returns the currently active backend API URL.
@@ -30,12 +38,7 @@ export const getActiveApiUrl = () => {
   try {
     const saved = localStorage.getItem('kisan_backend_url');
     if (saved && saved.trim()) {
-      // If running as native Android app, clear any stale dead tunnel or localhost
-      if (
-        saved.includes('serve-eventually-participated-que.trycloudflare.com') ||
-        saved.includes('funny-impose-integrity-quit.trycloudflare.com') ||
-        saved.includes('agroxai.onrender.com')
-      ) {
+      if (DEAD_URLS.some((dead) => saved.includes(dead))) {
         localStorage.removeItem('kisan_backend_url');
       } else {
         const clean = saved.trim().replace(/\/+$/, '');
@@ -80,40 +83,55 @@ const GITHUB_REMOTE_CONFIG =
  * Also fetches remote `apiBaseUrl` from GitHub so mobile devices auto-connect without local PC access.
  */
 export const autoDetectWorkingServer = async () => {
-  if (!Capacitor.isNativePlatform()) return;
-  try {
-    const ghRes = await fetch(GITHUB_REMOTE_CONFIG);
-    if (ghRes.ok) {
-      const cfg = await ghRes.json();
-      if (cfg?.apiBaseUrl && typeof cfg.apiBaseUrl === 'string' && !CANDIDATE_APIS.includes(cfg.apiBaseUrl)) {
-        CANDIDATE_APIS.unshift(cfg.apiBaseUrl);
-      }
-    }
-  } catch {}
-  try {
-    const winner = await Promise.any(
-      CANDIDATE_APIS.map(async (url) => {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 2500);
-        try {
-          const res = await fetch(`${url}/app-version`, { signal: controller.signal });
-          clearTimeout(timeoutId);
-          if (!res.ok) throw new Error('Not OK');
-          return url;
-        } catch (err) {
-          clearTimeout(timeoutId);
-          throw err;
+  if (!Capacitor.isNativePlatform()) return getActiveApiUrl();
+  if (detectPromise) return detectPromise;
+
+  detectPromise = (async () => {
+    try {
+      const ghRes = await fetch(GITHUB_REMOTE_CONFIG);
+      if (ghRes.ok) {
+        const cfg = await ghRes.json();
+        if (cfg?.apiBaseUrl && typeof cfg.apiBaseUrl === 'string' && !CANDIDATE_APIS.includes(cfg.apiBaseUrl)) {
+          CANDIDATE_APIS.unshift(cfg.apiBaseUrl);
         }
-      })
-    );
-    if (winner) {
-      currentWorkingApi = winner;
-      console.log('[KisanVision] Connected to active server:', winner);
-      return winner;
-    }
-  } catch {
-    // Keep existing fallback URL
+      }
+    } catch {}
+
+    try {
+      const winner = await Promise.any(
+        CANDIDATE_APIS.map(async (url) => {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 3000);
+          try {
+            const res = await fetch(`${url}/app-version`, { signal: controller.signal });
+            clearTimeout(timeoutId);
+            if (!res.ok) throw new Error('Not OK');
+            return url;
+          } catch (err) {
+            clearTimeout(timeoutId);
+            throw err;
+          }
+        })
+      );
+      if (winner) {
+        currentWorkingApi = winner;
+        console.log('[KisanVision] Connected to active server:', winner);
+        return winner;
+      }
+    } catch {}
+    return currentWorkingApi;
+  })();
+
+  try {
+    return await detectPromise;
+  } finally {
+    setTimeout(() => { detectPromise = null; }, 5000);
   }
+};
+
+export const ensureServerReady = async () => {
+  if (!Capacitor.isNativePlatform()) return getActiveApiUrl();
+  return autoDetectWorkingServer();
 };
 
 /**
@@ -143,19 +161,11 @@ export const initMobileApp = () => {
     } catch (e) {}
 
     if (config.url) {
-      // Intercept and replace dead/stale URLs
-      if (
-        config.url.includes('agroxai.onrender.com') ||
-        config.url.includes('serve-eventually-participated-que.trycloudflare.com') ||
-        config.url.includes('funny-impose-integrity-quit.trycloudflare.com')
-      ) {
-        config.url = config.url
-          .replace(/https?:\/\/agroxai\.onrender\.com\/api/, activeBase)
-          .replace(/https?:\/\/agroxai\.onrender\.com/, baseUrlWithoutApi)
-          .replace(/https?:\/\/serve-eventually-participated-que\.trycloudflare\.com\/api/, activeBase)
-          .replace(/https?:\/\/serve-eventually-participated-que\.trycloudflare\.com/, baseUrlWithoutApi)
-          .replace(/https?:\/\/funny-impose-integrity-quit\.trycloudflare\.com\/api/, activeBase)
-          .replace(/https?:\/\/funny-impose-integrity-quit\.trycloudflare\.com/, baseUrlWithoutApi);
+      // Intercept and replace any dead/stale URLs cleanly
+      if (DEAD_URLS.some((dead) => config.url.includes(dead))) {
+        const pathSuffix = config.url.replace(/^https?:\/\/[^/]+/, '');
+        const baseRoot = activeBase.replace(/\/api\/?$/, '');
+        config.url = `${baseRoot}${pathSuffix.startsWith('/') ? pathSuffix : `/${pathSuffix}`}`;
       }
       
       // On mobile native APK, localhost/127.0.0.1 will fail, route to activeBase
@@ -194,20 +204,20 @@ export const initMobileApp = () => {
       const isNetworkErr = !error.response || error.code === 'ERR_NETWORK' || error.code === 'ECONNABORTED';
       if (isNetworkErr) {
         config._retry = true;
+        await autoDetectWorkingServer().catch(() => {});
+        const pathMatch = String(config.url || '').match(/(\/api\/.*)$/);
+        const apiPath = pathMatch ? pathMatch[1] : `/${String(config.url || '').replace(/^\/+/, '')}`;
         for (const candidate of CANDIDATE_APIS) {
-          if (candidate !== currentWorkingApi) {
-            try {
-              const oldBase = currentWorkingApi;
-              const newUrl = config.url.replace(oldBase, candidate);
-              config.url = newUrl;
-              config.baseURL = candidate;
-              const res = await axios(config);
-              currentWorkingApi = candidate;
-              console.log('[KisanVision] Failover successful to:', candidate);
-              return res;
-            } catch (failoverErr) {
-              // Try next candidate
-            }
+          try {
+            const baseRoot = candidate.replace(/\/api\/?$/, '');
+            const retryUrl = apiPath.startsWith('/api') ? `${baseRoot}${apiPath}` : `${candidate}${apiPath}`;
+            const res = await axios({ ...config, url: retryUrl, baseURL: candidate });
+            currentWorkingApi = candidate;
+            try { localStorage.removeItem('kisan_backend_url'); } catch {}
+            console.log('[KisanVision] Failover successful to:', candidate);
+            return res;
+          } catch {
+            // Try next candidate
           }
         }
       }

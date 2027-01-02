@@ -1,6 +1,6 @@
 {
-  "latestVersion": "1.0.23",
-  "latestVersionCode": 24,
+  "latestVersion": "1.0.24",
+  "latestVersionCode": 25,
   "minimumSupportedVersion": "1.0.0",
   "forceUpdate": false,
   "requiresNativeApk": false,
@@ -8,16 +8,15 @@
   "localBundleUrl": "/ota/dist-bundle.zip",
   "downloadUrl": "/apk/KisanVision-Release.apk",
   "githubApkUrl": "https://github.com/Pa1king09/kisan-vision/releases/latest/download/KisanVision-Release.apk",
-  "apiBaseUrl": "https://knowledge-validation-cakes-education.trycloudflare.com/api",
-  "releaseDate": "2027-01-01",
-  "title": "Kisan Vision v1.0.23 Available",
-  "message": "Instant zero-reinstall in-app updates, 22-language auto translation, HD Satellite Farm Map, Real-Time Crops, Hardware Hub & Welcome Animation.",
+  "apiBaseUrl": "https://response-catalyst-beds-highways.trycloudflare.com/api",
+  "releaseDate": "2027-01-02",
+  "title": "Kisan Vision v1.0.24 Available",
+  "message": "Fixed mobile backend failover, added automatic server discovery from cloud config, and Offline Farmer Mode fallback.",
   "releaseNotes": [
-    "Direct zero-reinstall in-app updates (downloads inside the app and reloads automatically)",
-    "Full 22-language automatic translation across every page and tool",
-    "HD Satellite Farm Boundary Map, GPS locator & Acreage calculator",
-    "Real-time seasonal Crop Selection + local APMC & Ginning rates",
-    "Borewell & Farm Hardware Hub with prices, top brands & nearby shops",
-    "FreshMandi live rates, PashuCare Livestock AI & VanAushadhi Herbs"
+    "Automatic mobile API discovery from cloud manifest (fixes expired tunnel connections)",
+    "Fixed axios failover retry path across LAN, Tunnel & Emulator servers",
+    "Offline Farmer Mode access if mobile has zero backend connectivity",
+    "Zero-reinstall direct in-app OTA update + 22-language auto translation",
+    "HD Satellite Farm Map, Real-Time Crops, Hardware Hub, FreshMandi & Livestock AI"
   ]
 }

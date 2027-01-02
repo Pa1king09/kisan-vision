@@ -1,5 +1,5 @@
-export const CURRENT_APP_VERSION = '1.0.23';
-export const CURRENT_VERSION_CODE = 24;
+export const CURRENT_APP_VERSION = '1.0.24';
+export const CURRENT_VERSION_CODE = 25;
 
 
 /**
